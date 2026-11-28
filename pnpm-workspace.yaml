@@ -27,7 +27,7 @@ overrides:
   # `<InlineTOC items={toc}>` in MDX and `toc={page.data.toc}`; fumadocs-mdx 15.6.x opts collections in.
   fumadocs-twoslash: "3.3.1"
   next: "16.4.6"
-  postcss: "^8.5.33"
+  postcss: "^8.5.34"
   react-dom: "^19.3.1"
   react: "^19.3.1"
   # Keeps @babel/core's ^6.3.1 range off the 6.x line (no provenance, fails trustPolicy no-downgrade)
