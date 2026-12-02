@@ -16,7 +16,7 @@ overrides:
   "@types/react": "^19.3.3"
   "@types/react-dom": "^19.3.0"
   # Single-version pin: minimatch 9.x chain (glob 10.5.0, @npmcli/map-workspaces) would otherwise pull brace-expansion 2.x
-  brace-expansion: "^5.1.0"
+  brace-expansion: "^5.1.2"
   # Single-version pin: unified-args 11.0.1 declares ^3.0.0 and would otherwise pull chokidar 3.x
   chokidar: "^6.0.0"
   # Single-version pin: tsl and importx would otherwise pull esbuild 0.27.x/0.25.x
@@ -38,7 +38,7 @@ overrides:
   # Keep a single vite copy in the tree (fumadocs-mdx's peer otherwise stays on an older resolution)
   vite: "^8.4.0"
   # Single-version pin: nx 23.3.0 pins exact 7.29.0
-  undici: "^8.13.1"
+  undici: "^8.14.0"
   # Single-version pin: nx 23.3.1 pins exact 10.2.5 and the glob 10.5.0 chain declares ^9
   minimatch: "^10.2.6"
   katex: "^0.19.1"
