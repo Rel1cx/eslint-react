@@ -1,5 +1,17 @@
 # Changelog
 
+## v5.30.8 (2026-12-02)
+
+### 📝 Documentation
+
+- Added react-tabs to the website's community projects list.
+
+### 🏗️ Internal
+
+- Bumped dependencies across the workspace, including `eslint` to `10.16.0`, `effect` and `@effect/platform-node` to `4.1.7`, `fumadocs-core` and `fumadocs-ui` to `16.19.8`, `fumadocs-typescript` to `5.6.3`, `lucide-react` to `1.85.0`, `tailwind-merge` to `3.7.2`, `postcss` to `8.5.34`, the `brace-expansion` override to `5.1.2`, the `undici` override to `8.14.0`, the dprint plugin `@dprint/markdown` to `0.29.1`, and pnpm to `12.25.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.7...v5.30.8
+
 ## v5.30.7 (2026-11-28)
 
 ### 📝 Documentation
