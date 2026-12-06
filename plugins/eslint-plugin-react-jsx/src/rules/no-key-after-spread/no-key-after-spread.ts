@@ -2,7 +2,7 @@ import { createRule } from "@/utils/create-rule";
 import { Check } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
-import { isAttribute } from "@eslint-react/jsx";
+import { isPlainAttribute } from "@eslint-react/jsx";
 import { dropWhile, not } from "@local/eff";
 import ts from "typescript";
 
@@ -28,14 +28,17 @@ export default createRule<[], MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
-  // Fast path: skip if 'key=' is not present in the file
-  if (!context.sourceCode.text.includes("key=")) return {};
-  const { jsx } = core.getJsxConfig(context);
+  // Fast path: skip if no 'key=' text appears in the file
+  if (!/key\s*=/.test(context.sourceCode.text)) return {};
+  const { jsx } = core.getJSXConfig(context);
   if (jsx !== ts.JsxEmit.ReactJSX && jsx !== ts.JsxEmit.ReactJSXDev) return {};
   return {
     JSXOpeningElement(node) {
-      // A 'key' after any spread prop falls back to createElement (deoptimization).
-      for (const n of dropWhile(node.attributes, not(Check.isJSXSpreadAttribute)).filter(isAttribute("key"))) {
+      // A 'key' after a spread prop falls back to createElement (deoptimization).
+      // tsc itself exempts an inline object literal spread without nested
+      // spreads (it still emits via the JSX runtime), but this rule reports
+      // every 'key' after any spread regardless.
+      for (const n of dropWhile(node.attributes, not(Check.isJSXSpreadAttribute)).filter(isPlainAttribute("key"))) {
         context.report({ messageId: "default", node: n });
       }
     },

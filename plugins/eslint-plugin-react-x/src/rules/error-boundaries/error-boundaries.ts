@@ -9,8 +9,8 @@ export const RULE_NAME = "error-boundaries";
 export const RULE_FEATURES = [] as const satisfies RuleFeature[];
 
 export type MessageID =
-  | "try-catch-with-jsx"
-  | "try-catch-with-use";
+  | "try-catch-with-use"
+  | "try-catch-with-jsx";
 
 export default createRule<[], MessageID>({
   meta: {
@@ -19,9 +19,9 @@ export default createRule<[], MessageID>({
       description: "Validates usage of Error Boundaries instead of try/catch for errors in child components.",
     },
     messages: {
-      "try-catch-with-jsx": "Use an Error Boundary to catch errors in child components. Try/catch can't catch errors during React's rendering process.",
       "try-catch-with-use":
         "Use an Error Boundary instead of try/catch around the 'use' hook. The 'use' hook suspends the component, and its errors can only be caught by Error Boundaries.",
+      "try-catch-with-jsx": "Use an Error Boundary to catch errors in child components. Try/catch can't catch errors during React's rendering process.",
     },
     schema: [],
   },
@@ -33,13 +33,13 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
   // Fast path: skip if `try` is not present in the file
   if (!context.sourceCode.text.includes("try")) return {};
 
-  const hint = core.JsxDetectionHint.DoNotIncludeJsxWithNullValue
-    | core.JsxDetectionHint.DoNotIncludeJsxWithNumberValue
-    | core.JsxDetectionHint.DoNotIncludeJsxWithBigIntValue
-    | core.JsxDetectionHint.DoNotIncludeJsxWithStringValue
-    | core.JsxDetectionHint.DoNotIncludeJsxWithBooleanValue
-    | core.JsxDetectionHint.DoNotIncludeJsxWithUndefinedValue
-    | core.JsxDetectionHint.DoNotIncludeJsxWithEmptyArrayValue;
+  const hint = core.JSXDetectionHint.DoNotIncludeJSXWithNullValue
+    | core.JSXDetectionHint.DoNotIncludeJSXWithNumberValue
+    | core.JSXDetectionHint.DoNotIncludeJSXWithBigIntValue
+    | core.JSXDetectionHint.DoNotIncludeJSXWithStringValue
+    | core.JSXDetectionHint.DoNotIncludeJSXWithBooleanValue
+    | core.JSXDetectionHint.DoNotIncludeJSXWithUndefinedValue
+    | core.JSXDetectionHint.DoNotIncludeJSXWithEmptyArrayValue;
 
   const fc = core.getFunctionComponentCollector(context);
   const hc = core.getHookCollector(context);
@@ -75,7 +75,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
           for (const ret of rets) {
             if (ret == null) continue;
             // Skip non-JSX-like return values https://github.com/Rel1cx/eslint-react/issues/1614
-            if (!core.isJsxLike(context, ret, hint)) continue;
+            if (!core.isJSXLike(context, ret, hint)) continue;
             const stmt = Traverse.findEnclosingTryBlock(ret);
             if (stmt != null && !reported.has(stmt)) {
               context.report({

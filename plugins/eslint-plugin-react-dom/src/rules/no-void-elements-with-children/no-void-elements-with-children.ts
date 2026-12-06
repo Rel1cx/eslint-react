@@ -1,5 +1,6 @@
-import { createJsxElementResolver } from "@/utils/create-jsx-element-resolver";
+import { createJSXElementResolver } from "@/utils/create-jsx-element-resolver";
 import { createRule } from "@/utils/create-rule";
+import { isChildContent } from "@/utils/is-child-content";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
 import { hasAnyAttribute } from "@eslint-react/jsx";
 import { KNOWN_VOID_ELEMENTS } from "./lib";
@@ -26,15 +27,20 @@ export default createRule<[], MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
-  const resolver = createJsxElementResolver(context);
+  const resolver = createJSXElementResolver(context);
 
   return {
     JSXElement(node) {
       const { domElementType } = resolver.resolve(node);
-      if (!KNOWN_VOID_ELEMENTS.has(domElementType)) return;
+      if (!KNOWN_VOID_ELEMENTS.has(domElementType)) {
+        return;
+      }
+
+      // Formatting whitespace and empty expression containers are omitted by the JSX transform, so they do not count as children at runtime.
+      const hasChild = node.children.some(isChildContent);
 
       // Report an error if the void element has children, a 'children' prop, or 'dangerouslySetInnerHTML'
-      if (node.children.length > 0 || hasAnyAttribute(context, node, ["children", "dangerouslySetInnerHTML"])) {
+      if (hasChild || hasAnyAttribute(node, ["children", "dangerouslySetInnerHTML"])) {
         context.report({
           data: {
             elementType: domElementType,

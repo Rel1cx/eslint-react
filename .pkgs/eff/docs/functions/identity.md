@@ -15,16 +15,16 @@ Use to return a value unchanged where a function is required.
 **Example** (Returning the same value)
 
 ```ts
-import { identity } from "effect";
+import { identity } from "@local/eff";
 
 identity(5); // => 5
 ```
 
 ## Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `A`            |
+| Type Parameter                    |
+| --------------------------------- |
+| <a id="type-parameter-a"></a> `A` |
 
 ## Parameters
 

@@ -15,10 +15,10 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "default" }],
       output: tsx`
-        import { createRoot } from "react-dom/client";
         import React from "react";
         import ReactDOM from "react-dom";
         import Component from "Component";
+        import { createRoot } from "react-dom/client";
 
         createRoot(document.getElementById("app")).render(<Component />);
       `,
@@ -33,10 +33,10 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "default" }],
       output: tsx`
-        import { createRoot } from "react-dom/client";
         import React from "react";
         import ReactDOM from "react-dom";
         import Component from "Component";
+        import { createRoot } from "react-dom/client";
 
         createRoot(document.getElementById("app")!).render(<Component />);
       `,
@@ -52,15 +52,16 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "default" }],
       output: tsx`
-        import { createRoot } from "react-dom/client";
         import React from "react";
         import ReactDOM from "react-dom";
         import Component from "Component";
+        import { createRoot } from "react-dom/client";
 
         const rootEl = document.getElementById("app")!;
         createRoot(rootEl).render(<Component />);
       `,
     },
+    // Merges into an existing import from the same source
     {
       code: tsx`
         import React from "react";
@@ -71,26 +72,89 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "default" }],
       output: tsx`
-        import { createRoot } from "react-dom/client";
         import React from "react";
-        import { render } from "react-dom/client";
+        import { render, createRoot } from "react-dom/client";
         import Component from "Component";
 
         createRoot(document.getElementById("app")).render(<Component />);
       `,
     },
-    // In assignment expression
+    // No duplicate import when `createRoot` is already imported
     {
       code: tsx`
-        import { render } from "react-dom";
-        const result = render(<Component />, document.getElementById("app"));
+        import React from "react";
+        import { render } from "react-dom/client";
+        import { createRoot } from "react-dom/client";
+
+        render(<Component />, document.getElementById("app"));
       `,
       errors: [{ messageId: "default" }],
       output: tsx`
+        import React from "react";
+        import { render } from "react-dom/client";
         import { createRoot } from "react-dom/client";
-        import { render } from "react-dom";
-        const result = createRoot(document.getElementById("app")).render(<Component />);
+
+        createRoot(document.getElementById("app")).render(<Component />);
       `,
+    },
+    // File-level directive stays at the very top of the file
+    {
+      code: tsx`
+        "use client";
+
+        ReactDOM.render(<div />, document.body);
+      `,
+      errors: [{ messageId: "default" }],
+      output: tsx`
+        "use client";
+        import { createRoot } from "react-dom/client";
+
+        createRoot(document.body).render(<div />);
+      `,
+    },
+    // Leading comments stay at the very top of the file
+    {
+      code: tsx`
+        // Copyright (c) Example Corp.
+
+        ReactDOM.render(<div />, document.body);
+      `,
+      errors: [{ messageId: "default" }],
+      output: tsx`
+        // Copyright (c) Example Corp.
+        import { createRoot } from "react-dom/client";
+
+        createRoot(document.body).render(<div />);
+      `,
+    },
+    // Return value used in an assignment (no auto-fix)
+    {
+      code: tsx`
+        import { render } from "react-dom";
+        const fact = render(<Component />, document.getElementById("app"));
+      `,
+      errors: [{ messageId: "default" }],
+      output: null,
+    },
+    // Return value used in a return statement (no auto-fix)
+    {
+      code: tsx`
+        import { render } from "react-dom";
+        function mount() {
+          return render(<Component />, document.getElementById("app"));
+        }
+      `,
+      errors: [{ messageId: "default" }],
+      output: null,
+    },
+    // Return value used as a call argument (no auto-fix)
+    {
+      code: tsx`
+        import { render } from "react-dom";
+        consume(render(<Component />, document.getElementById("app")));
+      `,
+      errors: [{ messageId: "default" }],
+      output: null,
     },
     {
       code: tsx`
@@ -99,10 +163,28 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "default" }],
       output: tsx`
-        import { createRoot } from "react-dom/client";
         import { render } from "react-dom";
+        import { createRoot } from "react-dom/client";
         createRoot(document.body).render(<div />);
       `,
+    },
+    // Optional third callback argument (no auto-fix)
+    {
+      code: tsx`
+        import { render } from "react-dom";
+        render(<Component />, document.getElementById("app"), () => {});
+      `,
+      errors: [{ messageId: "default" }],
+      output: null,
+    },
+    // Arguments hidden in a spread (no auto-fix)
+    {
+      code: tsx`
+        import { render } from "react-dom";
+        render(<Component />, ...[document.getElementById("app"), () => {}]);
+      `,
+      errors: [{ messageId: "default" }],
+      output: null,
     },
     // Missing second argument (no auto-fix)
     {
@@ -118,6 +200,16 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         import { render } from "react-dom";
         render();
+      `,
+      errors: [{ messageId: "default" }],
+      output: null,
+    },
+    // `createRoot` is already bound by another module (no auto-fix)
+    {
+      code: tsx`
+        import { render } from "react-dom";
+        import { createRoot } from "some-other-lib";
+        render(<Component />, document.getElementById("app"));
       `,
       errors: [{ messageId: "default" }],
       output: null,

@@ -57,12 +57,13 @@ obj.nested.myRef = useRef(null);
 ```
 
 ```tsx
-// 🔵 OK: The result is immediately accessed via a member expression instead of being stored in a ref variable
+// 🔵 OK: Not reported by this rule — the result is immediately accessed via a member expression instead of being stored in a ref variable
+// (note: reading `.current` during rendering like this is discouraged by the React docs, except for initialization)
 const value = useRef(null).current.value;
 ```
 
 ```tsx
-// 🔵 OK: The result is immediately accessed via a member expression instead of being stored in a ref variable (same as above)
+// 🔵 OK: Not reported by this rule — same as above (the `??=` lazy-initialization write is the officially tolerated exception)
 const useOnce = <T,>(fn: () => T) => (useRef<{ value: T }>().current ??= { value: fn() }).value;
 ```
 
@@ -70,13 +71,13 @@ const useOnce = <T,>(fn: () => T) => (useRef<{ value: T }>().current ??= { value
 
 ### Shared Settings
 
-Custom ref hooks can also be configured via shared ESLint settings, which apply consistently across all rules in the plugin:
+Custom ref hooks can be configured via shared ESLint settings under `react-x`. The value should be a JavaScript RegExp string with delimiters and flags; a plain string is treated as an exact match (see [Configure Analyzer](/docs/configuration/configure-analyzer#additionalrefhooks)).
 
 ```json
 {
   "settings": {
     "react-x": {
-      "additionalRefHooks": "(useMyRef|useCustomRef)"
+      "additionalRefHooks": "/^(useMyRef|useCustomRef)$/u"
     }
   }
 }

@@ -1,18 +1,17 @@
+import { Collect } from "@eslint-react/ast";
 import { getFirstExpression, getFirstNodeOfType, getTextOf } from "@local/testkit";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { describe, expect, it } from "vitest";
 
-import { getNestedCallExpressions, getNestedNewExpressions } from "./lib";
-
 function getCallTexts(code: string, node: TSESTree.Node): string[] {
-  return getNestedCallExpressions(node).map((n) => getTextOf(code, n));
+  return Collect.getCallExpressions(node).map((n) => getTextOf(code, n));
 }
 
 function getNewTexts(code: string, node: TSESTree.Node): string[] {
-  return getNestedNewExpressions(node).map((n) => getTextOf(code, n));
+  return Collect.getNewExpressions(node).map((n) => getTextOf(code, n));
 }
 
-describe("getNestedCallExpressions", () => {
+describe("getCallExpressions", () => {
   it("should collect the root itself when it is a call expression", () => {
     const code = "foo();";
     expect(getCallTexts(code, getFirstExpression(code))).toEqual(["foo()"]);
@@ -38,10 +37,10 @@ describe("getNestedCallExpressions", () => {
     expect(getCallTexts(code, getFirstExpression(code))).toEqual(["foo[bar()]()", "bar()"]);
   });
 
-  it("should visit if statement test, consequent, and alternate", () => {
+  it("should visit only the if statement test", () => {
     const code = "if (foo()) bar(); else baz();";
     const node = getFirstNodeOfType<TSESTree.IfStatement>(code, AST.IfStatement);
-    expect(getCallTexts(code, node)).toEqual(["foo()", "bar()", "baz()"]);
+    expect(getCallTexts(code, node)).toEqual(["foo()"]);
   });
 
   it("should not descend into block statements", () => {
@@ -50,10 +49,10 @@ describe("getNestedCallExpressions", () => {
     expect(getCallTexts(code, node)).toEqual(["foo()"]);
   });
 
-  it("should follow else-if chains through alternate", () => {
+  it("should not follow else-if alternates", () => {
     const code = "if (a) b(); else if (c()) d();";
     const node = getFirstNodeOfType<TSESTree.IfStatement>(code, AST.IfStatement);
-    expect(getCallTexts(code, node)).toEqual(["b()", "c()", "d()"]);
+    expect(getCallTexts(code, node)).toEqual([]);
   });
 
   it("should not descend into switch statements", () => {
@@ -62,16 +61,16 @@ describe("getNestedCallExpressions", () => {
     expect(getCallTexts(code, node)).toEqual([]);
   });
 
-  it("should visit switch case test and consequent list", () => {
+  it("should visit only the switch case test", () => {
     const code = "switch (x) { case foo(): bar(); break; }";
     const node = getFirstNodeOfType<TSESTree.SwitchCase>(code, AST.SwitchCase);
-    expect(getCallTexts(code, node)).toEqual(["foo()", "bar()"]);
+    expect(getCallTexts(code, node)).toEqual(["foo()"]);
   });
 
-  it("should skip the null test of a default switch case", () => {
+  it("should not visit the consequent of a default switch case", () => {
     const code = "switch (x) { default: baz(); }";
     const node = getFirstNodeOfType<TSESTree.SwitchCase>(code, AST.SwitchCase);
-    expect(getCallTexts(code, node)).toEqual(["baz()"]);
+    expect(getCallTexts(code, node)).toEqual([]);
   });
 
   it("should visit while and do-while tests but not their bodies", () => {
@@ -83,10 +82,16 @@ describe("getNestedCallExpressions", () => {
     expect(getCallTexts(doCode, doNode)).toEqual(["foo()"]);
   });
 
-  it("should visit only the test of for statements", () => {
+  it("should visit the initializer, test, and update of for statements", () => {
     const code = "for (init(); test(); update()) { body(); }";
     const node = getFirstNodeOfType<TSESTree.ForStatement>(code, AST.ForStatement);
-    expect(getCallTexts(code, node)).toEqual(["test()"]);
+    expect(getCallTexts(code, node)).toEqual(["init()", "test()", "update()"]);
+  });
+
+  it("should visit declaration-form for statement initializers and updates", () => {
+    const code = "for (let i = init(); test(); i = next()) { body(); }";
+    const node = getFirstNodeOfType<TSESTree.ForStatement>(code, AST.ForStatement);
+    expect(getCallTexts(code, node)).toEqual(["init()", "test()", "next()"]);
   });
 
   it("should visit conditional branches", () => {
@@ -133,10 +138,10 @@ describe("getNestedCallExpressions", () => {
     expect(getCallTexts(code, node)).toEqual([]);
   });
 
-  it("should not descend into JSX elements", () => {
+  it("should visit calls inside JSX elements", () => {
     const code = "<div>{foo()}</div>;";
     const node = getFirstNodeOfType<TSESTree.JSXElement>(code, AST.JSXElement);
-    expect(getCallTexts(code, node)).toEqual([]);
+    expect(getCallTexts(code, node)).toEqual(["foo()"]);
   });
 
   it("should visit JSX expression containers and spread children", () => {
@@ -174,9 +179,9 @@ describe("getNestedCallExpressions", () => {
     expect(getNewTexts(code, node)).toEqual(["new Qux(quux())"]);
   });
 
-  it("should skip computed property keys but visit their values", () => {
+  it("should visit computed property keys and their values", () => {
     const code = "({ [k()]: v() });";
-    expect(getCallTexts(code, getFirstExpression(code))).toEqual(["v()"]);
+    expect(getCallTexts(code, getFirstExpression(code))).toEqual(["k()", "v()"]);
   });
 
   it("should visit the callee before the arguments in mixed computed member chains", () => {
@@ -230,7 +235,7 @@ describe("getNestedCallExpressions", () => {
   });
 });
 
-describe("getNestedNewExpressions", () => {
+describe("getNewExpressions", () => {
   it("should collect the root itself when it is a new expression", () => {
     const code = "new Foo();";
     expect(getNewTexts(code, getFirstExpression(code))).toEqual(["new Foo()"]);
@@ -263,8 +268,8 @@ describe("getNestedNewExpressions", () => {
     expect(getNewTexts(code, getFirstExpression(code))).toEqual(["new Foo"]);
   });
 
-  it("should skip computed property keys but visit their values", () => {
+  it("should visit computed property keys and their values", () => {
     const code = "({ [new K()]: new V() });";
-    expect(getNewTexts(code, getFirstExpression(code))).toEqual(["new V()"]);
+    expect(getNewTexts(code, getFirstExpression(code))).toEqual(["new K()", "new V()"]);
   });
 });

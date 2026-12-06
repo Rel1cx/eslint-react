@@ -13,19 +13,24 @@ Creates a predicate that returns `true` when both predicates agree.
 
 **When to use**
 
-Use when you want to check equivalence of two `Predicate`s.
+Use when you want to check equivalence of two predicates.
 
 **Details**
 
 Returns `true` when both results are equal.
 
+Results are compared with strict equality (`===`) on the predicates' raw
+return values, so both predicates must return strict booleans; non-boolean
+truthy/falsy returns (e.g. `s => s.length`) are not coerced and can violate
+equivalence semantics.
+
 **Example** (Defining equivalence)
 
 ```ts
-import { Predicate } from "effect";
+import { eqv } from "@local/eff";
 
 const isEven = (n: number) => n % 2 === 0;
-const same = Predicate.eqv(isEven, isEven);
+const same = eqv(isEven, isEven);
 
 same(3); // => true
 ```
@@ -38,9 +43,9 @@ same(3); // => true
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                          |
+| --------------------------------------- |
+| <a id="type-parameter-__typet"></a> `T` |
 
 ### Parameters
 
@@ -60,9 +65,9 @@ same(3); // => true
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typet-1"></a> `T` |
 
 ### Parameters
 

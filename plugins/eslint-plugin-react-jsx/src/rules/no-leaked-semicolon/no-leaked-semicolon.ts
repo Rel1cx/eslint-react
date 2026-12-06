@@ -1,6 +1,6 @@
 import { createRule } from "@/utils/create-rule";
 import { Check } from "@eslint-react/ast";
-import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
+import { type RuleContext, type RuleFeature, type RuleListener, getText } from "@eslint-react/eslint";
 
 export const RULE_NAME = "no-leaked-semicolon";
 
@@ -10,7 +10,7 @@ export const RULE_FEATURES = [
 
 export type MessageID =
   | "default"
-  | "remove-semicolon";
+  | "suggest";
 
 export default createRule<[], MessageID>({
   meta: {
@@ -23,7 +23,7 @@ export default createRule<[], MessageID>({
     hasSuggestions: true,
     messages: {
       default: "Leaked ';' in JSX. This ';' will be rendered as text nodes.",
-      "remove-semicolon": "Remove the text node ';'.",
+      suggest: "Remove the text node ';'.",
     },
     schema: [],
   },
@@ -34,8 +34,19 @@ export default createRule<[], MessageID>({
 export function create(context: RuleContext<MessageID, []>): RuleListener {
   return {
     JSXText(node) {
-      if (!Check.isJSXElementOrFragment(node.parent)) return;
-      if (!/^;+[ \t]*(?:\r\n|\r|\n)/u.test(context.sourceCode.getText(node))) return;
+      if (!Check.isJSXElementOrFragment(node.parent)) {
+        return;
+      }
+      const text = getText(context, node);
+      const children = node.parent.children;
+      const previous = children.at(-2);
+      const isSameLineLeak = children.at(-1) === node
+        && previous != null
+        && (Check.isJSXElementOrFragment(previous) || Check.isJSXExpressionContainer(previous))
+        && /^;+[ \t]*$/u.test(text);
+      if (!/^;+[ \t]*(?:\r\n|\r|\n)/u.test(text) && !isSameLineLeak) {
+        return;
+      }
       context.report({
         messageId: "default",
         node,
@@ -44,7 +55,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
             fix(fixer) {
               return fixer.removeRange([node.range[0], node.range[0] + 1]);
             },
-            messageId: "remove-semicolon",
+            messageId: "suggest",
           },
         ],
       });

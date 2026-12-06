@@ -19,7 +19,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               // Should use JSX expression syntax instead
               output: tsx`
                 const App = () => <>Hello {user.name}</>
@@ -45,7 +45,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 const App = (props) => {
                     return <div>Hello {props.name}</div>;
@@ -72,7 +72,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 const App = (props) => {
                     return <div>{props.name} is your name</div>;
@@ -99,7 +99,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               // Fix first occurrence only
               output: tsx`
                 function App({ count, total }) {
@@ -117,7 +117,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               // Fix second occurrence only
               output: tsx`
                 function App({ count, total }) {
@@ -145,7 +145,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 const App = (props) => {
                     return <div>Hello {props.name} is your name</div>;
@@ -170,7 +170,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 const App = () => <>Hello \${user.name}</>
               `,
@@ -181,7 +181,7 @@ ruleTester.run(RULE_NAME, rule, {
     },
     // --- Boundary tests start here ---
     {
-      // Boundary: '$$' + expression (length === 2, value !== '$')
+      // Boundary: '$$' + expression — the text trims to '$$', not '$', so the isolated-'$' exemption does not apply.
       // Fix removes only the last '$', leaving '$' + expression which becomes valid
       code: tsx`
         const App = () => <>$$\${user.name}</>
@@ -191,7 +191,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 const App = () => <>$\${user.name}</>
               `,
@@ -201,8 +201,7 @@ ruleTester.run(RULE_NAME, rule, {
       ],
     },
     {
-      // Boundary: isolated '$' + expression with MORE than 2 children
-      // <div>${a}{b}</div> has 3 children: JSXText('$'), JSXExpr(a), JSXExpr(b)
+      // Boundary: isolated '$' + expression with MORE than 2 children <div>${a}{b}</div> has 3 children: JSXText('$'), JSXExpr(a), JSXExpr(b)
       code: tsx`
         function App() {
           return <div>\${a}{b}</div>;
@@ -217,7 +216,7 @@ ruleTester.run(RULE_NAME, rule, {
           endColumn: 16,
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>{a}{b}</div>;
@@ -229,8 +228,7 @@ ruleTester.run(RULE_NAME, rule, {
       ],
     },
     {
-      // Boundary: '$' between text and expression with more children
-      // <div>Hello {world} ${price}</div>
+      // Boundary: '$' between text and expression with more children <div>Hello {world} ${price}</div>
       // children: JSXText('Hello '), JSXExpr(world), JSXText(' $'), JSXExpr(price)
       code: tsx`
         function App() {
@@ -242,7 +240,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>Hello {world} {price}</div>;
@@ -255,7 +253,8 @@ ruleTester.run(RULE_NAME, rule, {
     },
     {
       // Boundary: expression before '$' then another expression
-      // <div>{a}\${b}</div> → JSXExpr(a), JSXText("$"), JSXExpr(b) → length === 3 → invalid
+      // <div>{a}\${b}</div> → the preceding {a} sibling is substantive, so the
+      // isolated-'$' exemption does not apply → reported
       code: tsx`
         function App() {
           return <div>{a}\${b}</div>;
@@ -270,7 +269,7 @@ ruleTester.run(RULE_NAME, rule, {
           endColumn: 19,
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>{a}{b}</div>;
@@ -293,7 +292,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div><span>Hello {user}</span></div>;
@@ -316,7 +315,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>Price: $$\${value}</div>;
@@ -339,7 +338,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>Hello {<span>world</span>}</div>;
@@ -351,8 +350,7 @@ ruleTester.run(RULE_NAME, rule, {
       ],
     },
     {
-      // Boundary: '$' at the very start of element with expression
-      // <div>$${expr}</div> — but let's verify with $$$ which triggers
+      // Boundary: '$' at the very start of element with expression <div>$${expr}</div> — but let's verify with $$$ which triggers
       code: tsx`
         function App() {
           return <div>$$$\${expr}</div>;
@@ -363,7 +361,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>$$\${expr}</div>;
@@ -375,9 +373,9 @@ ruleTester.run(RULE_NAME, rule, {
       ],
     },
     {
-      // Boundary: '$' with a space in between text and expression via newline
-      // Actually this should be valid because the text node ends with space, not $
-      // But let's test a variant where newline separates: parser might create separate text nodes
+      // Boundary: '$' after a newline — the JSXText is "Hello\n$": it ends with
+      // '$' but contains other text, so the isolated-'$' exemption does not
+      // apply and the leak is reported
       code: tsx`
         function App() {
           return <div>Hello
@@ -389,7 +387,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`
                 function App() {
                   return <div>Hello
@@ -409,7 +407,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`<div>{cond ? a : b}{y}</div>`,
             },
           ],
@@ -424,7 +422,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-dollar-sign",
+              messageId: "suggest",
               output: tsx`<div>{/* c */}{a}</div>`,
             },
           ],
@@ -456,7 +454,7 @@ ruleTester.run(RULE_NAME, rule, {
           return <div>Hello $</div>;
       };
     `,
-    // Intentional: isolated '$' before expression with exactly 2 children
+    // Intentional: isolated '$' before expression with no other siblings
     tsx`
       function App({ price }) {
         return <div>\${price}</div>;
@@ -512,14 +510,15 @@ ruleTester.run(RULE_NAME, rule, {
         return <div>Hello $</div>;
       }
     `,
-    // Boundary: isolated '$' before expression in Fragment (exactly 2 children)
+    // Boundary: isolated '$' before expression in Fragment (no other siblings)
     tsx`
       function App({ price }) {
         return <>\${price}</>;
       }
     `,
-    // Boundary: empty expression container after '$' with exactly 2 children
-    // <div>\${}</div> → JSXText("$"), JSXExpressionContainer(null) → length === 2, value === "$" → skip
+    // Boundary: empty expression container after '$' — the container holds a
+    // JSXEmptyExpression, and with no other siblings the isolated-'$'
+    // exemption applies → skip
     tsx`
       function App() {
         return <div>\${}</div>;
@@ -537,22 +536,19 @@ ruleTester.run(RULE_NAME, rule, {
         return <div>Hello $world</div>;
       }
     `,
-    // Boundary: '$' followed by another text node before expression
-    // <div>$text{expr}</div> → JSXText("$text"), JSXExpressionContainer → text doesn't end with $
+    // Boundary: '$' followed by another text node before expression <div>$text{expr}</div> → JSXText("$text"), JSXExpressionContainer → text doesn't end with $
     tsx`
       function App() {
         return <div>$text{expr}</div>;
       }
     `,
-    // Boundary: whitespace-only text with '$' at end
-    // <div>  $  {expr}</div> → JSXText("  $  ") doesn't end with $ → valid
+    // Boundary: whitespace-only text with '$' at end <div>  $  {expr}</div> → JSXText("  $  ") doesn't end with $ → valid
     tsx`
       function App() {
         return <div>  $  {expr}</div>;
       }
     `,
-    // Boundary: tab/newline before expression
-    // <div>Hello $	{expr}</div> → JSXText("Hello $\t") ends with tab → valid
+    // Boundary: tab/newline before expression <div>Hello $	{expr}</div> → JSXText("Hello $\t") ends with tab → valid
     tsx`
       function App() {
         return <div>Hello $	{expr}</div>;

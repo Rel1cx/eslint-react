@@ -1,9 +1,7 @@
 import { createRule } from "@/utils/create-rule";
-import { removeJsxAttribute } from "@/utils/remove-jsx-attribute";
-import * as core from "@eslint-react/core";
+import { removeJSXAttribute } from "@/utils/remove-jsx-attribute";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
-import { findAttribute, hasChildren } from "@eslint-react/jsx";
-import { AST_NODE_TYPES as AST } from "@typescript-eslint/types";
+import { findAttribute, findCreateElementProp, hasMeaningfulChildren, parseCreateElementCall } from "@eslint-react/jsx";
 
 export const RULE_NAME = "no-children-prop-with-children";
 
@@ -13,8 +11,8 @@ export const RULE_FEATURES = [
 
 export type MessageID =
   | "default"
-  | "remove-children-content"
-  | "remove-children-prop";
+  | "remove-children-prop"
+  | "remove-children-content";
 
 export default createRule<[], MessageID>({
   meta: {
@@ -26,8 +24,8 @@ export default createRule<[], MessageID>({
     hasSuggestions: true,
     messages: {
       default: "Do not pass 'children' as a prop when the element already has children content.",
-      "remove-children-content": "Remove the nested children content.",
       "remove-children-prop": "Remove the 'children' prop.",
+      "remove-children-content": "Remove the nested children content.",
     },
     schema: [],
   },
@@ -38,12 +36,16 @@ export default createRule<[], MessageID>({
 export function create(context: RuleContext<MessageID, []>): RuleListener {
   return {
     CallExpression(node) {
-      const prop = core.getCreateElementProp(context, node, "children");
-      if (prop == null) return;
+      const call = parseCreateElementCall(context, node);
+      if (call == null) {
+        return;
+      }
 
-      // `createElement(type, props, ...children)` treats arguments after the
-      // props object as children content; without them there is no conflict
-      if (core.getCreateElementChildrenArguments(context, node).length === 0) return;
+      const prop = findCreateElementProp(context, call, "children");
+      // `createElement(type, props, ...children)` treats arguments after the props object as children content; without them there is no conflict
+      if (prop == null || call.childrenArguments.length === 0) {
+        return;
+      }
 
       context.report({
         messageId: "default",
@@ -51,13 +53,8 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
       });
     },
     JSXElement(node) {
-      const prop = findAttribute(context, node, "children");
-      if (prop == null || !hasChildren(node)) return;
-
-      // If children comes from a spread attribute we cannot safely remove
-      // just the `children` key from it, so report without suggestions.
-      if (prop.type !== AST.JSXAttribute) {
-        context.report({ messageId: "default", node: prop });
+      const prop = findAttribute(node, "children");
+      if (prop == null || !hasMeaningfulChildren(node)) {
         return;
       }
 
@@ -67,7 +64,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
         suggest: [
           {
             fix(fixer) {
-              return removeJsxAttribute(context, fixer, prop);
+              return removeJSXAttribute(context, fixer, prop);
             },
             messageId: "remove-children-prop",
           },

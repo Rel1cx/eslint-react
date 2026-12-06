@@ -1,8 +1,8 @@
-import { Check, Extract, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
+import { Check, Collect, Extract, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
 import type { RuleListener } from "@eslint-react/eslint";
+import { resolveAssignmentTargets } from "@eslint-react/var";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
-import { simpleTraverse } from "@typescript-eslint/typescript-estree";
-import { getNestedReturnStatements, isResultUsed } from "./helpers";
+import { isResultUsed } from "./helpers";
 
 /**
  * A direct write to an identifier (x = …) observed in a useMemo callback body,
@@ -48,18 +48,17 @@ export function createFactCollector(isUseMemoCall: (node: null | TSESTree.Node) 
         | TSESTree.Identifier
         | TSESTree.MemberExpression,
     ) {
-      // Only flag direct variable reassignment (x = …), not property mutations (ref.current = …)
-      // to match React Compiler's StoreContext semantics.
+      // Only flag direct variable reassignment (x = …), not property mutations (ref.current = …) to match React Compiler's StoreContext semantics.
       if (!Check.isIdentifier(target)) return;
-      if (Traverse.findParent(node, Check.isFunction, (n) => n === callback) != null) return;
+      if (Traverse.hasParent(node, Check.isFunction, (n) => n === callback)) return;
       writes.push({ node, target });
     }
 
-    simpleTraverse(callback.body, {
+    Traverse.simpleTraverse(callback.body, {
       enter(node) {
         switch (node.type) {
           case AST.AssignmentExpression: {
-            for (const target of Extract.getAssignmentTargets(node.left)) {
+            for (const target of resolveAssignmentTargets(node.left)) {
               pushWrite(node, target);
             }
             return;
@@ -67,7 +66,7 @@ export function createFactCollector(isUseMemoCall: (node: null | TSESTree.Node) 
           case AST.ForInStatement:
           case AST.ForOfStatement: {
             if (node.left.type === AST.VariableDeclaration) return;
-            for (const target of Extract.getAssignmentTargets(node.left)) {
+            for (const target of resolveAssignmentTargets(node.left)) {
               pushWrite(node, target);
             }
             return;
@@ -89,7 +88,7 @@ export function createFactCollector(isUseMemoCall: (node: null | TSESTree.Node) 
         callbackArg,
         isResultUsed: isResultUsed(node),
         node,
-        returnStatements: callbackFunction != null ? getNestedReturnStatements(callbackFunction) : [],
+        returnStatements: callbackFunction != null ? Collect.getReturnStatements(callbackFunction) : [],
         writes: callbackFunction != null ? collectWrites(callbackFunction) : [],
       });
     },

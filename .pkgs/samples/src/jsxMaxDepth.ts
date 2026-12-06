@@ -1,4 +1,5 @@
 import type { RuleFunction } from "@eslint-react/kit";
+import type { TSESTree } from "@typescript-eslint/types";
 
 /** Options for {@link jsxMaxDepth}. */
 export type JsxMaxDepthOptions = {
@@ -11,23 +12,28 @@ export function jsxMaxDepth(options: JsxMaxDepthOptions): RuleFunction {
   const { max } = options;
   return (context) => ({
     JSXElement(node) {
-      let depth = 0;
-      let parent: typeof node.parent | null | undefined = node.parent;
+      const depth = getJsxDepth(node);
 
-      while (parent != null) {
-        if (parent.type === "JSXElement") {
-          depth++;
-        }
-        parent = parent.parent;
-      }
+      // Guard: only report elements nested deeper than the limit
+      if (depth <= max) return;
 
-      // Check depth limit
-      if (depth > max) {
-        context.report({
-          message: `JSX element exceeds maximum depth of ${max} (found ${depth}).`,
-          node,
-        });
-      }
+      context.report({
+        message: `JSX element exceeds maximum depth of ${max} (found ${depth}).`,
+        node,
+      });
     },
   });
+}
+
+function getJsxDepth({ parent }: TSESTree.Node) {
+  let depth = 0;
+
+  while (parent != null && parent.type !== "Program") {
+    if (parent.type === "JSXElement") {
+      depth++;
+    }
+    parent = parent.parent;
+  }
+
+  return depth;
 }

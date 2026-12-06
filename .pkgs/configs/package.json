@@ -16,6 +16,11 @@
       "types": "./eslint.d.ts",
       "import": "./eslint.js"
     },
+    "./textlint": {
+      "types": "./textlint.d.ts",
+      "import": "./textlint.js"
+    },
+    "./textlint.base.json": "./textlint.base.json",
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./tsdown.config.base": {
       "types": "./tsdown.config.base.d.ts",
@@ -29,42 +34,45 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "build:docs": "typedoc",
     "lint:publish": "publint",
     "lint:ts": "tsl"
   },
   "dependencies": {
     "@eslint/config-helpers": "^0.7.0",
     "@stylistic/eslint-plugin": "^5.10.0",
-    "@tsconfig/strictest": "^2.0.8",
-    "eslint-plugin-de-morgan": "^2.2.0",
-    "eslint-plugin-jsdoc": "^64.5.4",
-    "eslint-plugin-perfectionist": "^5.12.1",
-    "eslint-plugin-regexp": "^3.3.1",
-    "eslint-plugin-unicorn": "^74.0.0",
-    "typescript-eslint": "^8.71.0"
+    "@tsconfig/strictest": "^2.0.9",
+    "eslint-plugin-de-morgan": "^2.3.0",
+    "eslint-plugin-jsdoc": "^65.6.3",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "eslint-plugin-regexp": "^3.3.3",
+    "eslint-plugin-unicorn": "^79.0.0",
+    "typescript-eslint": "^8.74.0"
   },
   "devDependencies": {
-    "eslint": "^10.12.0",
+    "@tsconfig/node20": "^20.1.11",
+    "@types/node": "^20.19.43",
+    "eslint": "^10.16.0",
     "tinyglobby": "^0.2.17",
-    "tsdown": "^0.23.0",
+    "tsdown": "^0.23.7",
     "tsl": "^1.0.30",
-    "tsl-dx": "^0.14.0",
+    "tsl-dx": "^0.15.2",
     "typedoc": "^0.28.20",
     "typedoc-plugin-file-overview": "^0.2.0",
-    "typedoc-plugin-markdown": "^4.13.1",
+    "typedoc-plugin-markdown": "^4.14.1",
     "typedoc-plugin-mdn-links": "^5.1.1",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
     "eslint": "*",
     "tsl": "^1.0.30",
-    "tsl-dx": "^0.14.0",
+    "tsl-dx": "^0.15.1",
     "typedoc": "^0.28.19",
     "typedoc-plugin-markdown": "^4.12.0",
     "typedoc-plugin-mdn-links": "^5.1.1",
     "typescript": "*"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=20.19.0"
   }
 }

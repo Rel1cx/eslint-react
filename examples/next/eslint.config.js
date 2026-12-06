@@ -1,10 +1,9 @@
 import eslintReact from "@eslint-react/eslint-plugin";
-import { includeIgnoreFile } from "@eslint/compat";
 import eslintJs from "@eslint/js";
 import eslintPluginNext from "@next/eslint-plugin-next";
 import eslintPluginReactHooks from "eslint-plugin-react-hooks";
-import eslintPluginReactRefresh from "eslint-plugin-react-refresh";
-import { defineConfig } from "eslint/config";
+import { reactRefresh } from "eslint-plugin-react-refresh";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import path from "node:path";
 import tseslint from "typescript-eslint";
 
@@ -32,7 +31,7 @@ export default defineConfig(
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
-        project: "./tsconfig.json",
+        projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -41,8 +40,8 @@ export default defineConfig(
     files: TSCONFIG.include,
     extends: [
       eslintReact.configs["strict-typescript"],
-      eslintPluginReactRefresh.configs.recommended,
       eslintPluginReactHooks.configs.flat["recommended-latest"] ?? [],
+      reactRefresh.configs.next(),
     ],
     plugins: {
       "@next/next": eslintPluginNext,

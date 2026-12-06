@@ -30,12 +30,13 @@ export default createRule<[], MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
+  // Fast path: skip if `...` is not present in the file
+  if (!context.sourceCode.text.includes("...")) return {};
   return createImplicitPropListener(context, {
     name: "ref",
     // Allow pass-through of React internally defined refs
     isAllowedProp: (fqn) => fqn.endsWith("attributes.ref"),
-    // Allow when the ref property's type is a React ref type alias
-    // e.g. React.Ref, React.LegacyRef, React.RefCallback, React.RefObject
+    // Allow when the ref property's type is a React ref type alias e.g. React.Ref, React.LegacyRef, React.RefCallback, React.RefObject
     isAllowedType: (fqn) => RE_REACT_REF_TYPE.test(fqn),
     // Report implicit ref prop usage when both checkers fail
     onImplicitProp(node) {

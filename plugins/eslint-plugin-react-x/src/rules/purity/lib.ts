@@ -119,6 +119,7 @@ export const IMPURE_FUNCS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
       "clearTimeout",
       "close",
       "confirm",
+      "Date",
       "dispatchEvent",
       "fetch",
       "focus",
@@ -310,6 +311,7 @@ export const IMPURE_FUNCS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
       "clearTimeout",
       "close",
       "confirm",
+      "Date",
       "dispatchEvent",
       "fetch",
       "focus",
@@ -522,42 +524,6 @@ export const PURE_FUNCS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 ]);
 
 /**
-  Known pure global constructors used with `new`
- */
-export const PURE_CTORS: ReadonlySet<string> = new Set([
-  "Array",
-  "ArrayBuffer",
-  "BigInt64Array",
-  "BigUint64Array",
-  "DataView",
-  "Error",
-  "EvalError",
-  "FinalizationRegistry",
-  "Float32Array",
-  "Float64Array",
-  "Int8Array",
-  "Int16Array",
-  "Int32Array",
-  "Map",
-  "RangeError",
-  "ReferenceError",
-  "RegExp",
-  "Set",
-  "SyntaxError",
-  "TypeError",
-  "Uint8Array",
-  "Uint8ClampedArray",
-  "Uint16Array",
-  "Uint32Array",
-  "URIError",
-  "URL",
-  "URLSearchParams",
-  "WeakMap",
-  "WeakRef",
-  "WeakSet",
-]);
-
-/**
  * The result of resolving an identifier or member expression to a builtin
  * global: the catalog object name plus an optional property path segment, e.g.
  * `Math.random` resolves to `{ object: "Math", property: "random" }` while
@@ -590,7 +556,13 @@ function getDestructuredPropertyName(pattern: TSESTree.ObjectPattern, name: TSES
     if (property.type !== AST.Property) continue;
     const target = property.value.type === AST.AssignmentPattern ? property.value.left : property.value;
     if (target !== name) continue;
-    return Extract.getPropertyName(property, "max");
+    const key = Extract.unwrap(property.key);
+    if (!property.computed && Check.isIdentifier(key)) return key.name;
+    if (key.type === AST.Literal && typeof key.value === "string") return key.value;
+    if (key.type === AST.TemplateLiteral && key.expressions.length === 0) {
+      return key.quasis[0]?.value.cooked ?? key.quasis[0]?.value.raw ?? null;
+    }
+    return null;
   }
   return null;
 }
@@ -600,13 +572,18 @@ function getDestructuredPropertyName(pattern: TSESTree.ObjectPattern, name: TSES
  * `window.Math.random` resolves to `{ object: "Math", property: "random" }`.
  * Intermediate segments are followed only while they name known catalog
  * objects (`window`, `Math`, ...), so unknown-global chains like
- * `foo.Math.random` do not resolve.
+ * `foo.Math.random` or `window.myLibrary.fetch` do not resolve. Computed
+ * member segments (`window[fetch]`) do not resolve either.
  */
 export function resolveBuiltinMember(context: RuleContext, node: TSESTree.MemberExpression, seen = new Set<string>()): BuiltinResolution | null {
-  const chain = Extract.getMemberChain(node);
-  const rootId = chain.at(0);
-  if (rootId == null || !Check.isIdentifier(rootId)) return null;
-  const segments = chain.slice(1);
+  let rootId: TSESTree.Node = Extract.unwrap(node);
+  const segments: TSESTree.Node[] = [];
+  for (let current: TSESTree.Node = rootId; current.type === AST.MemberExpression; current = Extract.unwrap(current.object)) {
+    if (current.computed) return null;
+    segments.unshift(Extract.unwrap(current.property));
+    rootId = Extract.unwrap(current.object);
+  }
+  if (!Check.isIdentifier(rootId)) return null;
   if (segments.length === 0 || !segments.every((segment) => Check.isIdentifier(segment))) return null;
   const resolved = resolveBuiltinObjectName(context, rootId, seen);
   if (resolved == null) return null;
@@ -614,7 +591,7 @@ export function resolveBuiltinMember(context: RuleContext, node: TSESTree.Member
   const names = segments.map((segment) => segment.name);
   if (isCatalogObject(object)) {
     for (const name of names.slice(0, -1)) {
-      if (!isCatalogObject(name)) break;
+      if (!isCatalogObject(name)) return null;
       object = name;
     }
   }
@@ -657,8 +634,7 @@ export function resolveBuiltinObjectName(context: RuleContext, node: TSESTree.Id
       ? resolveBuiltinMember(context, init, seen)
       : null;
     if (resolved == null) return null;
-    // Destructured declarations (`const { random } = Math`) bind the pattern
-    // key's property of the source object, not the source object itself.
+    // Destructured declarations (`const { random } = Math`) bind the pattern key's property of the source object, not the source object itself.
     if (def.node.id.type === AST.ObjectPattern) {
       const key = getDestructuredPropertyName(def.node.id, def.name);
       if (key == null) return null;

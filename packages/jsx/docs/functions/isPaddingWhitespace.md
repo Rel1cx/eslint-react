@@ -3,23 +3,32 @@
 # Function: isPaddingWhitespace()
 
 ```ts
-function isPaddingWhitespace(node: JSXChild): boolean;
+function isPaddingWhitespace(node: Node | null | undefined): boolean;
 ```
 
-Check if the node is whitespace padding that React would trim away during
-rendering, that is, a `JSXText` node that cleans to nothing (see
-[collapseMultilineText](collapseMultilineText.md)) and contains a newline.
+Check if the node is whitespace-only `JSXText` that this module treats as
+padding: it cleans to nothing (see [collapseMultilineText](collapseMultilineText.md)) and holds a
+line break (`\r\n`, `\n`, or `\r`), matching Babel's
+`cleanJSXElementLiteralChild` line splitting.
 
-For the looser "any whitespace-only text" check, see [isWhitespaceText](isWhitespaceText.md).
+Uses the entity-decoded `value`, so `&#10;`/`&#13;` match even though the raw
+text has no line break; [isWhitespaceText](isWhitespaceText.md) is the raw-text counterpart.
 
 ## Parameters
 
-| Parameter | Type       | Description                  |
-| --------- | ---------- | ---------------------------- |
-| `node`    | `JSXChild` | The JSX child node to check. |
+| Parameter | Type                            | Description        |
+| --------- | ------------------------------- | ------------------ |
+| `node`    | `Node` \| `null` \| `undefined` | The node to check. |
 
 ## Returns
 
 `boolean`
 
-`true` if the node is purely formatting whitespace.
+`true` if the node is formatting whitespace by its decoded value.
+
+## Remarks
+
+Entity-decoded line breaks follow Babel's cleaning; `tsc --jsx` may emit them
+as children instead.
+A content predicate, not a type guard: `false` does not mean the node is not
+`JSXText`.

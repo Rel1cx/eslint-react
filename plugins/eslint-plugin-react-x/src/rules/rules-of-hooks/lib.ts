@@ -3,7 +3,7 @@
 // This code is a forked version of ESLints Code Path Analyzer which includes
 // support for Component Syntax.
 
-// Forked from: https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks/src/code-path-analysis
+// Forked from: https://github.com/react/react/tree/main/packages/eslint-plugin-react-hooks/src/code-path-analysis
 
 // MIT License
 
@@ -466,7 +466,7 @@ class ForkContext {
   /**
    * Creates new unreachable segments from this context.
    */
-  makeUnreachable(begin: number, end: number): CodePathSegment[] {
+  makeUnreachable(begin: number = Number.NaN, end: number = Number.NaN): CodePathSegment[] {
     return makeSegments(this, begin, end, CodePathSegment.newUnreachable);
   }
 
@@ -1047,7 +1047,7 @@ class CodePathState {
       (getThrowContext(this) as HasForkContextAdd).thrownForkContext.add(leavingSegments);
     }
     this.forkContext.replaceHead(normalSegments);
-    if (!context.lastOfTryIsReachable && !context.lastOfCatchIsReachable) this.forkContext.makeUnreachable(-1, -1);
+    if (!context.lastOfTryIsReachable && !context.lastOfCatchIsReachable) this.forkContext.makeUnreachable();
   }
 
   /**

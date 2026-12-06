@@ -1,6 +1,7 @@
+import { addImportFix } from "@/utils/add-import-fix";
 import { createRule } from "@/utils/create-rule";
-import { Check, Extract } from "@eslint-react/ast";
-import { type RuleContext, type RuleFeature, type RuleFixer, type RuleListener } from "@eslint-react/eslint";
+import { isReactDOMCall } from "@/utils/is-react-dom-call";
+import { type RuleContext, type RuleFeature, type RuleFixer, type RuleListener, getText } from "@eslint-react/eslint";
 import { getSettingsFromContext } from "@eslint-react/shared";
 import { createImportLookup } from "@eslint-react/var";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
@@ -35,53 +36,50 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
   if (!context.sourceCode.text.includes("hydrate")) return {};
 
   // This rule only applies to React 18.0.0 and later
-  const settings = getSettingsFromContext(context);
-  if (compare(settings.version, "18.0.0", "<")) return {};
+  const { version } = getSettingsFromContext(context);
+  if (compare(version, "18.0.0", "<")) return {};
 
   // Lookup of local bindings imported from 'react-dom', used to match callees below.
   const imports = createImportLookup(context.sourceCode.ast, { source: "react-dom" });
 
   return {
     CallExpression(node) {
-      const callee = Extract.unwrap(node.callee);
-      switch (true) {
-        // Case 1: Direct call to `hydrate()`
-        case Check.isIdentifier(callee)
-          && imports.has(callee.name, "hydrate"):
-          context.report({
-            fix: buildFix(context, node),
-            messageId: "default",
-            node,
-          });
-          return;
-        // Case 2: Member call like `ReactDOM.hydrate()`
-        case callee.type === AST.MemberExpression
-          && Check.isIdentifier(callee.object)
-          && Extract.getCalleeName(node) === "hydrate"
-          && imports.hasNamespace(callee.object.name):
-          context.report({
-            fix: buildFix(context, node),
-            messageId: "default",
-            node,
-          });
-          return;
+      if (!isReactDOMCall(node, imports, "hydrate")) {
+        return;
       }
+      context.report({
+        fix: buildFix(context, node),
+        messageId: "default",
+        node,
+      });
     },
   };
 }
 
-// Replaces `hydrate(element, container)` with `hydrateRoot(container, element)`
+/**
+ * Build the fix that replaces `hydrate(element, container)` with `hydrateRoot(container, element)`.
+ * @param context The rule context.
+ * @param node The `hydrate` call expression.
+ * @returns A fixer function that returns `null` unless the call is a standalone expression with exactly two non-spread arguments.
+ */
 function buildFix(context: RuleContext, node: TSESTree.CallExpression) {
-  const getText = (n: TSESTree.Node) => context.sourceCode.getText(n);
   return (fixer: RuleFixer) => {
     const [arg0, arg1] = node.arguments;
-    if (arg0 == null || arg1 == null) return null;
+    if (arg0 == null) return null;
+    if (arg1 == null) return null;
+    if (node.arguments.length !== 2) return null;
+    if (arg0.type === AST.SpreadElement) return null;
+    if (arg1.type === AST.SpreadElement) return null;
+    if (node.parent.type !== AST.ExpressionStatement) return null;
     // The fix consists of two parts:
+    const importFix = addImportFix(context, fixer, "hydrateRoot", "react-dom/client");
+    // The import cannot be added without changing semantics or syntax; suppress the whole fix
+    if (importFix.kind === "conflict") return null;
     return [
-      // 1. Add the new import for `hydrateRoot`
-      fixer.insertTextBefore(context.sourceCode.ast, 'import { hydrateRoot } from "react-dom/client";\n'),
+      // 1. Add the new import for `hydrateRoot` unless it already exists
+      ...importFix.kind === "add" ? [importFix.fix] : [],
       // 2. Replace `hydrate(element, container)` with `hydrateRoot(container, element)`; note that the arguments are swapped
-      fixer.replaceText(node, `hydrateRoot(${getText(arg1)}, ${getText(arg0)})`),
+      fixer.replaceText(node, `hydrateRoot(${getText(context, arg1)}, ${getText(context, arg0)})`),
     ];
   };
 }

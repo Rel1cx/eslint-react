@@ -1,5 +1,702 @@
 # Changelog
 
+## v5.30.8 (2026-12-02)
+
+### 📝 Documentation
+
+- Added react-tabs to the website's community projects list.
+
+### 🏗️ Internal
+
+- Bumped dependencies across the workspace, including `eslint` to `10.16.0`, `effect` and `@effect/platform-node` to `4.1.7`, `fumadocs-core` and `fumadocs-ui` to `16.19.8`, `fumadocs-typescript` to `5.6.3`, `lucide-react` to `1.85.0`, `tailwind-merge` to `3.7.2`, `postcss` to `8.5.34`, the `brace-expansion` override to `5.1.2`, the `undici` override to `8.14.0`, the dprint plugin `@dprint/markdown` to `0.29.1`, and pnpm to `12.25.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.7...v5.30.8
+
+## v5.30.7 (2026-11-28)
+
+### 📝 Documentation
+
+- Added webpack to the website's community projects list.
+
+### 🏗️ Internal
+
+- Removed checks made redundant by `@typescript-eslint/typescript-estree` 8.74.0. (#2122)
+- Bumped dependencies across the workspace, including `typescript-eslint` to `8.74.0`, `effect` and `@effect/platform-node` to `4.1.6`, `vitest` to `5.1.2`, `nx` to `24.1.0`, `@types/react` to `19.3.3`, and pnpm to `12.23.0`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.6...v5.30.7
+
+## v5.30.6 (2026-11-22)
+
+### 🐞 Fixes
+
+- Fully qualified name resolution used for allow-list matching no longer prefixes symbols declared in `declare global { ... }` blocks with the file's `export as namespace` namespace (ex: preact's typings), and members of an object literal are now qualified by their variable declaration name, so such props and types match the allow lists correctly. (#2121)
+
+  Affected rules:
+  - `react-x/no-implicit-children`
+  - `react-x/no-implicit-key`
+  - `react-x/no-implicit-ref`
+
+### 📝 Documentation
+
+- Added cypress to the website's community projects list.
+- Refreshed the website's third-party plugins page: removed the "under construction" callout and updated the ESLint Stylistic JSX rule listing.
+
+### 🏗️ Internal
+
+- `@eslint-react/core`: renamed `getFullyQualifiedNameEx` to `getFullyQualifiedName` and expanded its test coverage. (#2121)
+- `react-x/globals` and `react-x/no-missing-key`: minor code cleanups; no behavioral changes.
+- Bumped dependencies across the workspace, including `effect` and `@effect/platform-node` to `4.1.5`, `vitest` to `5.1.1`, `eslint-plugin-jsdoc` to `65.5.0`, `fumadocs-core` and `fumadocs-ui` to `16.19.5`, `fumadocs-mdx` to `15.6.4`, `lucide-react` to `1.77.0`, `@tanstack/react-start` to `1.169.7`, and the `undici` override to `8.13.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.5...v5.30.6
+
+## v5.30.5 (2026-11-19)
+
+### 📝 Documentation
+
+- Added webpack's `eslint-config-webpack` to the website's community projects list.
+
+### 🏗️ Internal
+
+- Website: removed the `fumadocs-core`/`fumadocs-mdx`/`fumadocs-ui` version pins and updated the `InlineTOC` usage in MDX docs to pass `toc(props)`, matching the new fumadocs API.
+- Bumped dependencies across the workspace, including `typescript-eslint` to `8.73.0`, `fumadocs-core` and `fumadocs-ui` to `16.19.4`, `eslint-plugin-jsdoc` to `65.4.11`, `lucide-react` to `1.74.0`, and the dprint plugins `@dprint/typescript` to `0.101.0` and `dprint-plugin-markup` to `0.28.0`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.4...v5.30.5
+
+## v5.30.4 (2026-11-18)
+
+### 🐞 Fixes
+
+- `react-web-api/no-leaked-event-listener`: a `signal` destructured from an `AbortController` variable (ex: `const { signal } = controller`) is now recognized, so such listeners are no longer reported. (#2119, closes #2118) Thanks to @anubhavlal07!
+
+### 🏗️ Internal
+
+- Replaced the `pnpm -m` flag with `-r` in the root scripts.
+- Bumped dependencies across the workspace, including `fumadocs-mdx` to `15.6.3`, `fumadocs-typescript` to `5.6.2`, `eslint-plugin-perfectionist` to `5.14.0`, `eslint-plugin-jsdoc` to `65.4.9`, `eslint-plugin-react-refresh` to `0.5.8`, and `@textlint-rule/textlint-rule-pattern` to `2.0.3`.
+
+### New Contributors
+
+- **Anubhav Lal** (@anubhavlal07) made their first contribution in #2119.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.3...v5.30.4
+
+## v5.30.3 (2026-11-16)
+
+### 🐞 Fixes
+
+- `react-x/set-state-in-effect`: setters destructured from a TypeScript- or chain-wrapped `useState` call (ex: `const [s, setS] = useState() as any`, `const [s, setS] = useState()!`) are recognized again, so synchronous calls to such setters in effects are reported. (#2117)
+
+### 📝 Documentation
+
+- Re-verified the known-issues references for `eslint-plugin-react-jsx`, `eslint-plugin-react-dom`, and `eslint-plugin-react-web-api` against the current implementation, and corrected a `react-x` false-negative example.
+- Added netdata projects to the website's community list.
+
+### 🏗️ Internal
+
+- Reused shared AST helpers, renamed the scope-binding helpers to `isNameBoundIn*`, and dropped dead code; no behavioral changes.
+- Bumped dependencies across the workspace, including `eslint` to `10.15.0`, `effect` to `4.1.4`, `vite` to `8.3.8`, and `nx` to `24.0.6`; pinned `fumadocs-core`/`fumadocs-ui` to `16.18.4` and `fumadocs-mdx` to `15.5.3` until an upstream regression in `16.19.0` is fixed.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.2...v5.30.3
+
+## v5.30.2 (2026-11-12)
+
+### 🐞 Fixes
+
+- `react-web-api/no-leaked-fetch`: non-global `fetch` calls are no longer checked: a bare `fetch(...)` whose name is bound by an enclosing scope (ex: a local `function fetch() {}`) and member calls on non-global objects (ex: `api.fetch(...)`) are ignored, while `window.fetch(...)`, `globalThis.fetch(...)`, and `self.fetch(...)` are still recognized. (#2116, closes #2072)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.1...v5.30.2
+
+## v5.30.1 (2026-11-10)
+
+### 🐞 Fixes
+
+- `react-x/no-duplicate-key`: in `.map()` callbacks, all statically known keys are now treated as repeating, not only bare string literals.
+- `react-jsx/no-leaked-semicolon`: same-line leaked semicolons after an expression container are now detected (ex: `<div>{x};</div>`, `<div>{cond && <span />};</div>`).
+
+### 🏗️ Internal
+
+- Removed the Vercel deploy step from the release workflow.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.0...v5.30.1
+
+## v5.30.0 (2026-11-10)
+
+### ✨ New
+
+- `@eslint-react/eslint-plugin`: added the `all-type-checked` preset, which extends `all` with the rules that require type information. (#2095)
+- `@eslint-react/eslint-plugin`: added the experimental `@eslint-react/unstable-exhaustive-deps` rule, forked from `exhaustive-deps`, with a `hooks` option modeled on Biome's `useExhaustiveDependencies` (`closureIndex`/`dependenciesIndex` for custom Hooks, and `stableResult` for stable results). The rule lives in the unified plugin's own `src/rules` while incubating and is enabled in the `all` preset (and thereby in `all-type-checked`). (#1698, #2078, #2095) Thanks to @dgesteves!
+- `react-x/set-state-in-effect`: reworked around explicit effect roots, recursive value resolution, and a synchronous call graph. Stable aliases, multi-level helpers, named setups, IIFEs, and `useCallback`/`useMemo`/`useEffectEvent` wrappers now share one resolution path; indirect diagnostics point at the effect-side trigger and dedupe by setter sink; async functions remain deferred. (#2075)
+- `react-x/static-components`: JSX member expression tags (ex: `<Namespace.Bar />`) are now analyzed. (#2114)
+
+### 🐞 Fixes
+
+- `react-x/error-boundaries`: optional-chained `createElement` calls are recognized as JSX-like return values. (#2084)
+- `react-x/no-direct-mutation-state`: state assignments in nested constructor blocks (`if`, loops, `try`, and bare blocks) are no longer reported. (#2088)
+- `react-x/no-duplicate-key`: only keys that provably have a duplicate are now reported. Unique siblings in a partially duplicate group (ex: `[A, B, B]`) are no longer reported, and duplicates followed by a unique key (ex: `[A, A, B]`) are now correctly reported; keys collected through `Children.toArray()` and `Children.map()` are no longer reported; only elements returned by `.map()` callbacks are checked; literal keys are no longer overwritten by later keys; and `.map()` calls on array literals with at most one element are skipped. (#2108)
+- `react-x/no-duplicate-key`: the fast-path text check now matches bare `key` attributes and keys separated from `=` by whitespace (ex: `<div key />`, `<div key = {id} />`), so such elements are no longer silently skipped.
+- `react-x/no-missing-component-display-name`: `memo` components passed to generic HOCs are recognized, so anonymous ones require a display name. (#2084)
+- `react-x/no-missing-context-display-name`: the autofix now applies to exported contexts and no longer produces invalid syntax for multi-declarator declarations. (#2088, #2089)
+- `react-x/no-missing-key`: elements with a spread attribute are no longer reported as missing `key`, and TypeScript-wrapped iterator callbacks are unwrapped before checking. (#2086, #2088)
+- `react-x/no-nested-component-definitions`: array pattern element defaults and `memo` `propsAreEqual` comparators are no longer reported as nested components; optional-chained `createElement` returns are recognized. (#2084)
+- `react-x/no-unstable-context-value` and `react-x/no-unstable-default-props`: shadowed `Boolean()`, `String()`, and `Number()` calls are no longer reported. (#2089)
+- `react-x/no-unused-class-component-members`: statically resolvable computed member reads and destructuring are counted as usages. (#2088)
+- `react-x/refs`: non-null guards whose terminating branch is a `try` statement, an all-terminating `switch` with a `default` clause, or an all-terminating `while (true)`/`for (;;)`/`do...while` loop are now recognized, so ref writes reached only when the ref is null are no longer reported. (#2093, #2109)
+- `react-x/set-state-in-effect`: TypeScript-wrapped setups are resolved; zero-argument setters called directly in the setup are reported; timer or event callbacks nested in `useCallback`/`useEffectEvent` are no longer treated as synchronous setters; every possible setter is reported when the callee may resolve to more than one; the ref-derived exemption applies to any argument position of a custom state hook's setter; ref-derived early-return guards gate the following statements inside `try`/`switch`/bare blocks and loop bodies or update clauses; ref provenance follows IIFEs; nested and outer effect setups are analyzed independently; and setter calls reached through the same effect-side trigger are reported once per setter name. (#2075, #2082, #2083)
+- `react-x/static-components`: the render-boundary check now requires that at least one declaration of the component binding lives inside a render body, instead of only checking the first declaration. (#2110)
+- `react-x/static-components`: static components wrapped by `useMemo` or `useCallback` (ex: `useMemo(() => External, [])`) are no longer reported; the memoized value is traced instead of the hook call itself. (#2113, closes #1762) Thanks to @itisrmk!
+- `react-x/use-state`: calls in computed object property keys and JSX subtrees are now detected by the lazy-initialization check. (#2080)
+- `react-jsx/no-children-prop-with-children`: `children` supplied through a statically resolvable computed key in a `createElement` props object is now detected. (#2086)
+- `react-jsx/no-children-prop`: `children` supplied through a statically resolvable computed key in a `createElement` props object is now detected, and the suggestion to move `children` into element content is no longer offered when a following spread attribute could override it. (#2086, #2102)
+- `react-jsx/no-leaked-semicolon`: leaked semicolons between a JSX child and its parent's closing tag on the same line are now detected. (#2102)
+- `react-jsx/no-useless-fragment`: fragments with a spread attribute are no longer reported, and lone-CR whitespace, including `&#13;`, is treated as formatting padding like LF and CRLF. (#2086, #2092)
+- `react-dom/no-dangerously-set-innerhtml-with-children`: empty expression containers and comment-only children no longer count as children; lone-CR whitespace, including `&#13;`, no longer counts either. (#2086, #2092)
+- `react-dom/no-hydrate` and `react-dom/no-render`: autofixes now skip calls with extra or spread arguments and calls whose return values are used, and no longer prepend the new import at the top of the file — existing imports are reused, duplicates are skipped, and new imports are placed after file-level directives, header comments, and existing imports. (#2103, #2104)
+- `react-dom/no-script-url`: namespaced attributes such as `xlink:href` are now checked for `javascript:` URLs. (#2086)
+- `react-dom/no-unsafe-iframe-sandbox`: `sandbox` permissions are matched as whole whitespace-separated tokens, fixing false positives like `sandbox="not-allow-scripts"`. (#2112)
+- `react-dom/no-unsafe-target-blank`: the suggestion for a missing `rel` attribute now inserts it after the last JSX attribute, so a spread attribute cannot override the suggested value. (#2086)
+- `react-dom/no-use-form-state`: autofix-added imports now reuse existing imports, avoid duplicates, and follow file-level directives, header comments, and existing imports. (#2104)
+- `react-dom/no-void-elements-with-children`: comment-only/empty containers, newline-only formatting whitespace, and lone-CR whitespace, including `&#13;`, no longer count as children. (#2086, #2092)
+- `react-web-api/no-leaked-event-listener`: dot access and static computed access (including simple template-literal keys) now match as the same property; optional-chained listeners, event types, and receivers pair with their cleanup; string-literal and template-literal option keys are recognized; cyclic `signal` alias chains no longer recurse forever; and function-parameter callees are no longer mistaken for the enclosing function. (#2085, #2092, #2093, #2100)
+- `react-web-api/no-leaked-fetch`: `signal` option keys written as string literals or simple template literals are recognized. (#2093)
+- `react-web-api/no-leaked-intersection-observer` and `react-web-api/no-leaked-resize-observer`: `observe(...)` and `unobserve(...)` now pair on optional-chained elements. (#2093)
+- `react-debug/function-component`: only the first argument of `memo`/`forwardRef` is treated as the wrapped component; `propsAreEqual` comparators returning JSX are no longer reported, and functions in that position no longer inherit the surrounding binding or wrapper flags. Array pattern element defaults are no longer reported, and optional-chained `createElement` returns are recognized. (#2084)
+
+### 🪄 Improvements
+
+- Added fast-path text checks so rules skip AST traversal when their target term is absent from the file. (#2088)
+
+  Affected rules:
+  - `react-x/no-children-count`
+  - `react-x/no-children-for-each`
+  - `react-x/no-children-map`
+  - `react-x/no-children-only`
+  - `react-x/no-children-to-array`
+  - `react-x/no-clone-element`
+  - `react-x/no-direct-mutation-state`
+  - `react-x/no-implicit-children`
+  - `react-x/no-implicit-key`
+  - `react-x/no-implicit-ref`
+  - `react-x/no-nested-lazy-component-declarations`
+  - `react-x/no-unused-class-component-members`
+
+- JSX and `createElement` rules no longer resolve spread props, since a spread's contents are unknown; only direct attributes and properties are inspected. (#2086)
+
+  Affected rules:
+  - `react-x/no-missing-key`
+  - `react-jsx/no-children-prop`
+  - `react-jsx/no-children-prop-with-children`
+  - `react-jsx/no-useless-fragment`
+  - `react-dom/no-dangerously-set-innerhtml`
+  - `react-dom/no-dangerously-set-innerhtml-with-children`
+  - `react-dom/no-missing-button-type`
+  - `react-dom/no-missing-iframe-sandbox`
+  - `react-dom/no-string-style-prop`
+  - `react-dom/no-unsafe-iframe-sandbox`
+  - `react-dom/no-unsafe-target-blank`
+  - `react-dom/no-void-elements-with-children`
+
+- `react-x/no-unknown-property`: attribute-tag, DOM-property, and standard-name lookups are cached per React version and resolved lazily. (#2086)
+- `react-x/set-state-in-effect` and `react-x/set-state-in-render`: setters are recognized only as the second element of a `useState` array destructuring; tuple-index access and object-pattern numeric keys are no longer detected. (#2075)
+
+### 📝 Documentation
+
+- Added a TanStack Redact example and updated the website's community projects list. (#2079)
+- Added known-issues references for `eslint-plugin-react-jsx` (#2102), `eslint-plugin-react-dom` (#2103), `eslint-plugin-react-web-api`, and `eslint-plugin-react-x`, and removed their next-step sections.
+- Documented known limitations and workarounds for `react-jsx/no-comment-textnodes`, `react-jsx/no-key-after-spread`, and `react-jsx/no-leaked-dollar`. (#2102)
+- Synced the migration tables with rule features and updated the configuration and third-party plugin docs. (#2106)
+- Synced the website recipe snippets with the hardened sample rules, and corrected the `noExplicitSpreadProps` recipe to state that it provides no autofix. (#2089, #2107)
+- Updated the FAQ, glossary, examples pages, the contributing guide's monorepo architecture diagram and package/example listings, and the term-based rule implementation patterns.
+
+### 🏗️ Internal
+
+- `@eslint-react/ast`, `@eslint-react/core`, and `@local/testkit`: added tests for AST tree types, core semantic interfaces, and type utilities.
+- `@eslint-react/ast`: added the `Collect` and `Analyze` namespaces and `Traverse.simpleTraverse`; `Analyze.isUnconditionallyTerminating` now handles `try` statements, terminating `switch` statements with a `default` clause, and terminating `while (true)`/`for (;;)`/`do...while` loops; `Compare.isEqual` now compares `ChainExpression`, regex literals, and member `computed`/`optional` flags; `Collect` now traverses `for` initializers and updates; renamed `Check.isConditional` to `Check.isConditionalOrLoop`; added `Check.isArrayPatternElementDefault`, `Check.isObjectPatternElementDefault`, `Check.isLoopStatement`, and `Extract.getJSXName`; improved private identifier handling; removed the general-purpose `Extract.getMemberChain`, `Extract.getPropertyName`, `Extract.findProperty`, and `Extract.getAssignmentTargets` helpers in favor of `resolveAssignmentTargets` from `@eslint-react/var` and rule-local traversal. (#2080, #2083, #2084, #2086, #2092, #2093, #2099, #2100)
+- `@eslint-react/core`: moved the `createElement` helpers to `@eslint-react/jsx`; component detection now checks wrapper argument positions and unwraps chain expressions; improved render-method detection and qualified type names; narrowed the accepted node types of hook/component detection helpers. (#2075, #2077, #2084, #2099)
+- `@eslint-react/var`: added `resolveOriginChain`, `isProvenanceEqual`, `hasDefault`, and `resolveAssignmentTargets`; expanded `resolveObjectType` and `createImportLookup`, which now exposes `isModuleBinding` instead of `hasNamespace`; made `isValueEqual` identity-only (use `isProvenanceEqual` for structural provenance); and removed `resolveBindingTarget`/`BindingTarget`, with binding targets now unwrapped inline. (#2085, #2086, #2088, #2100)
+- `@local/samples`: hardened the sample rules. (#2107)
+- `@local/testkit`: added a `verifyAndFix` helper for testing rules with autofixes. (#2078)
+- Bumped dependencies across the workspace, including `eslint` to `10.14.0`, `typescript-eslint` to `8.72.1`, `next` to `16.4.5`, `vitest` to `5.1.0`, `tsdown` to `0.23.7`, `nx` to `24.0.4`, `oxlint` to `1.91.0`, `vite` to `8.3.6`, `effect` to `4.1.2`, and the `fumadocs` packages to `16.18.0`.
+- Collapsed multi-line expressions in `react-x/static-components` origins; no behavioral changes.
+- Enforced a 1-day dependency maturity period; served README assets from the jsDelivr CDN; restricted website deployments to stable releases via a Vercel deploy hook; refactored the publish workflow trigger and pinned zizmor through its official action.
+- Removed the ko-fi sponsorship and funding configuration.
+- Removed the now-unused `@typescript-eslint/typescript-estree` dependency from `@eslint-react/ast`, `@eslint-react/core`, `@eslint-react/var`, and `eslint-plugin-react-x`. (#2080)
+- Removed the unused `inlinedDependencies` field from the monorepo package configuration.
+- Unified test language options and reorganized the test harness: tsconfig fixtures replace the per-JSX-emit tester factories, and untyped parsing disables typescript-estree's single-run inference. (#2105)
+- Unwrapped multi-line comments to single lines across packages, plugins, and scripts; no behavioral changes.
+
+### New Contributors
+
+- **Diogo Esteves** (@dgesteves) made their first contribution in #2078.
+- **Rahul Kashyap** (@itisrmk) made their first contribution in #2113.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.8...v5.30.0
+
+## v5.28.8 (2026-10-24)
+
+### 🐞 Fixes
+
+- `react-x/purity`: builtin member resolution no longer follows computed or unknown middle segments (ex: `window[fetch]`, `window.myLibrary.fetch`), preventing false reports of non-builtin calls. (#2074)
+
+### 🏗️ Internal
+
+- `@eslint-react/eslint`: added dual-purpose `getText` for direct or callback-style source text extraction, replacing repeated `context.sourceCode.getText` wrappers across packages. (#2073)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.7...v5.28.8
+
+## v5.28.7 (2026-10-23)
+
+### 🐞 Fixes
+
+- `react-x/purity`: now reports `Date` calls during render, including `Date()`, `Date(arg)`, and `window.Date()`; unlike `new Date(arg)`, `Date(arg)` ignores its arguments and always returns the current time. (#2071) Thanks to @aki05162525!
+
+### 🏗️ Internal
+
+- Bumped `effect` and `@effect/platform-node` to `4.0.6`, `@tanstack/react-router` to `1.170.46`, `@tanstack/react-start` to `1.169.4`, and `eslint-plugin-de-morgan` to `2.3.0`.
+
+### New Contributors
+
+- **TAKAGI AKIHIRO** (@aki05162525) made their first contribution in #2071.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.6...v5.28.7
+
+## v5.28.6 (2026-10-22)
+
+### 🐞 Fixes
+
+- `react-x/set-state-in-effect`: the ref-derived parameter exemption now also applies to helpers wrapped in `useCallback` (ex: `measure(ref.current)` where `measure = useCallback((el) => { setWidth(el.offsetWidth); }, [])`). (#2065) Thanks to @amhunt!
+- `react-x/set-state-in-effect`: a helper call behind a ref-derived guard (`if`, ternary, short-circuit, or early return) now exempts the `setState` calls it reaches, as a `setState` written in its place would be (ex: `if (!anchorRef.current) return; commitPosition(0, true);`); call sites are judged individually. (#2065) Thanks to @amhunt!
+
+### New Contributors
+
+- **Andrew Hunt** (@amhunt) made their first contribution in #2065.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.5...v5.28.6
+
+## v5.28.5 (2026-10-22)
+
+### ✨ New
+
+- `react-dom/no-unsafe-target-blank`: the suggested fix now adds `rel="noreferrer"` instead of `rel="noreferrer noopener"`, since `noreferrer` already implies `noopener` per the HTML spec; values combining both tokens remain valid. (#2068)
+
+### 🏗️ Internal
+
+- Removed redundant transitive dependency overrides. (#2064)
+- Bumped `vite` to `8.3.5` and `lucide-react` to `1.61.0`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.4...v5.28.5
+
+## v5.28.4 (2026-10-21)
+
+### 🐞 Fixes
+
+- Reverted the component-scope-bounded identifier resolution introduced in v5.28.3, including the per-component single-report attribution; class declarations in a component body remain recognized as per-render constructions. (#2062)
+
+  Affected rules:
+  - `react-x/no-unstable-context-value`
+  - `react-x/no-unstable-default-props`
+
+### 📝 Documentation
+
+- Updated the AST Explorer links across the website docs and recipes.
+
+### 🏗️ Internal
+
+- `@eslint-react/var`: removed the `boundary` option from `resolve` and `resolveObjectType`, and the `ClassDeclaration` resolution in `resolveObjectType`, following the revert. (#2062)
+- Renamed the `Jsx`-prefixed `@eslint-react/core` exports to all-caps `JSX` (ex: `JsxConfig` → `JSXConfig`, `isJsxLike` → `isJSXLike`). (#2061)
+- Bumped `fumadocs-mdx` to `15.4.9`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.3...v5.28.4
+
+## v5.28.3 (2026-10-20)
+
+### ✨ New
+
+- Identifier resolution is now bounded by the enclosing component scope, so render-scoped values referenced from nested callbacks (ex: `items.map((item) => <Context.Provider value={foo}>)`) are now detected, values declared outside the component (ex: module-level constants) are treated as stable, and nested components report each value only once, attributed to the innermost component. (#2060)
+
+  Affected rules:
+  - `react-x/no-unstable-context-value`
+  - `react-x/no-unstable-default-props`
+
+- Class declarations (ex: `class Foo {}` in a component body) are now recognized as per-render constructions, so using one as a context value or default prop is now reported. (#2060)
+
+  Affected rules:
+  - `react-x/no-unstable-context-value`
+  - `react-x/no-unstable-default-props`
+
+### 🏗️ Internal
+
+- `@eslint-react/var`: `resolve` and `resolveObjectType` now accept a `boundary` option that bounds scope-chain traversal to an enclosing component or hook; `resolveObjectType` also resolves `ClassDeclaration` nodes. (#2060)
+- Bumped `typescript-eslint` to `8.72.0`, `fumadocs-core` and `fumadocs-ui` to `16.17.7`, `fumadocs-mdx` to `15.4.8`, `lucide-react` to `1.60.0`, and `typedoc-plugin-markdown` to `4.14.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.2...v5.28.3
+
+## v5.28.2 (2026-10-19)
+
+### 🐞 Fixes
+
+- Website: fixed a build failure caused by an unquoted `: ` sequence in the YAML frontmatter description of the `react-x/use-memo` doc; the rule scaffold script now emits a YAML-safe quoted description so scaffolded rules cannot reintroduce the issue.
+
+### 📝 Documentation
+
+- Aligned the `react-debug/jsx` rule doc messages with the actual JSON report format.
+- Corrected the documented minimum ESLint version to `10.0.0` in the READMEs and getting-started guides.
+- Documented per-layer isolated testing in the fact-based rule implementation patterns guide.
+- Generalized the `isAPI`/`isAPICall` docs and updated the custom rule samples to use `is.APICall`. (#2059)
+
+### 🏗️ Internal
+
+- Added unit tests for the `react-x` immutability rule modules (`collect`, `effects`, `helpers`, `origins`). (#2056)
+- Bumped the `postcss` override to `8.5.31`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.1...v5.28.2
+
+## v5.28.1 (2026-10-17)
+
+### 🐞 Fixes
+
+- `react-dom/no-unknown-property`: fixed a false positive where the React camelCase SVG prop `renderingIntent` was reported as an unknown property, including on code produced by this rule's own autofix for `rendering-intent`. (#2055)
+- `react-jsx/no-useless-fragment`: the auto-fixer no longer unwraps fragments outside JSX whose children are all whitespace (ex: `const x = <> </>;` or `return <>\n</>` with `allowExpressions: false`); the previous fix produced syntactically invalid JavaScript such as `const x =  ;`. These fragments are still reported, just without a fix. (#2055)
+
+### 📝 Documentation
+
+- Aligned rule docs, comments, and diagnostic messages with actual behavior across the plugins. (#2055)
+
+### 🏗️ Internal
+
+- Bumped `eslint` to `10.13.0`, `pnpm` to `12.14.0`, `tsl-dx` to `0.15.0`, `@effect/language-service` to `0.87.5`, and `lucide-react` to `1.59.0`.
+- Added a TanStack Start example project.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.28.0...v5.28.1
+
+## v5.28.0 (2026-10-16)
+
+### ✨ New
+
+- `@eslint-react/eslint-plugin`: the general-purpose presets now enable JSX syntax support via `languageOptions.parserOptions.ecmaFeatures.jsx: true`, so you no longer need to configure it yourself. (#2049)
+
+  Affected presets:
+  - `recommended`
+  - `recommended-typescript`
+  - `recommended-type-checked`
+  - `strict`
+  - `strict-typescript`
+  - `strict-type-checked`
+
+### 🏗️ Internal
+
+- Bumped `fumadocs-core` and `fumadocs-ui` to `16.17.5`, and `lucide-react` to `1.58.0`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.27.4...v5.28.0
+
+## v5.27.4 (2026-10-16)
+
+### 🐞 Fixes
+
+- `@eslint-react/jsx`: `resolveAttributeValue` now handles a parser-tolerated `JSXFragment` in attribute value position (ex: `<a href=<></> />`), reporting it as kind `"element"` instead of falling through to `undefined`; as a result, `react-dom/no-missing-iframe-sandbox` now reports `<iframe sandbox=<></> />` instead of silently skipping it. (#2048)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.27.3...v5.27.4
+
+## v5.27.3 (2026-10-16)
+
+### 🐞 Fixes
+
+- `react-jsx/no-key-after-spread`: the fast-path text check now matches `key` assignments with whitespace around `=` (ex: `<div {...props} key = {id} />` or a newline before `=`), so such elements are no longer silently skipped. (#2043) Thanks to @amir-rahmanii!
+- `react-jsx/no-children-prop`: a `children` prop alongside nested children content (ex: `<div children="x">y</div>`, `createElement("div", { children: "x" }, "y")`) is no longer reported by this rule — that conflict case belongs to `react-jsx/no-children-prop-with-children` — removing the unsafe merge suggestion and the duplicate diagnostics. (#2044) Thanks to @amir-rahmanii!
+- `react-jsx/no-children-prop-with-children`: empty expression containers (ex: `{}`, `{/* comment */}`) are no longer treated as meaningful children, so `<div children="x">{/* comment */}</div>` is no longer reported. (#2045) Thanks to @amir-rahmanii!
+
+### 📝 Documentation
+
+- `react-naming-convention/ref-name`: corrected the `additionalRefHooks` example to use the `/pattern/flags` RegExp string form; a bare `(a|b)` string is treated as exact equality and never matches. (#2042) Thanks to @amir-rahmanii!
+- The settings docs examples for the additional hooks settings now use full RegExp strings. (#2047)
+
+### 🏗️ Internal
+
+- `@eslint-react/jsx`: `hasChildren` now treats empty expression containers as non-meaningful, aligned with `getChildren`. (#2045)
+- `react-x`: refactored the internals of `set-state-in-effect`, `set-state-in-render`, and `static-components` for readability; no behavior change. (#2041)
+- Bumped `vitest` to `5.0.5`, `next` to `16.4.2`, `fumadocs-core` and `fumadocs-ui` to `16.17.4`, and `undici` to `8.12.2`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.27.2...v5.27.3
+
+## v5.27.2 (2026-10-15)
+
+### 🏗️ Internal
+
+- Added the missing `@tsconfig/node20` and `@types/node` dependencies to the workspace packages. (#2040)
+- Bumped `effect` and `@effect/platform-node` to `4.0.5`, `import-integrity-lint` to `1.3.1`, and `sort-package-json` to `4.1.0`. (#2040)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.27.1...v5.27.2
+
+## v5.27.1 (2026-10-15)
+
+### 🐞 Fixes
+
+- Lifecycle methods defined as class properties (ex: `componentDidMount = () => { this.setState(...) }`, including type-expression-wrapped values) are now reported just like the method shorthand form. (#2039)
+
+  Affected rules:
+  - `react-x/no-set-state-in-component-did-mount`
+  - `react-x/no-set-state-in-component-did-update`
+  - `react-x/no-set-state-in-component-will-update`
+
+- Effect cleanups are now recognized when the `useEffect` call is nested in an outer `return` (ex: `return useEffect(() => () => { ... })`), so resources released there are no longer reported as leaked. (#2039)
+
+  Affected rules:
+  - `react-web-api/no-leaked-event-listener`
+  - `react-web-api/no-leaked-fetch`
+  - `react-web-api/no-leaked-intersection-observer`
+  - `react-web-api/no-leaked-interval`
+  - `react-web-api/no-leaked-resize-observer`
+  - `react-web-api/no-leaked-timeout`
+
+### 🏗️ Internal
+
+- `@eslint-react/ast`: added the `Check.isFunctionOrClass` and `Check.isTypeOrChainExpression` helpers; parent lookups across `ast`, `core`, and the rules are now bounded at enclosing function/class boundaries. (#2039)
+- `@eslint-react/core`: `isUseEffectSetupCallback` and `isUseEffectCleanupCallback` reimplemented on bounded parent lookups. (#2039)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.27.0...v5.27.1
+
+## v5.27.0 (2026-10-15)
+
+### 🐞 Fixes
+
+- `react-web-api/no-leaked-event-listener`: cleanups returned through conditional expressions (ex: `return cond ? () => window.removeEventListener(...) : null`) are now recognized and no longer reported. (#2038)
+- `react-web-api/no-leaked-fetch`: effect setups wrapped in type expressions (ex: `useEffect((() => { fetch(...) }) as any, [])`) are now recognized. (#2038)
+- `react-debug/function-component`: computed string-literal `displayName` keys (ex: `App["displayName"] = "..."`) are now recognized. (#2038)
+
+### 📝 Documentation
+
+- Revised the rule implementation pattern guides and refined the core ideas and layer dependency model in the fact-based rule implementation docs. (#2034, #2035)
+
+### 🏗️ Internal
+
+- `@eslint-react/core`: accuracy and consistency fixes in detection helpers. (#2038)
+- `react-x`: the custom `tsl` config now enforces the fact-based layer dependency order. (#2036)
+- Bumped `react` and `react-dom` to `19.3.1`, and `next` to `16.4.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.7...v5.27.0
+
+## v5.26.7 (2026-10-15)
+
+### 🏗️ Internal
+
+- `@eslint-react/core`: collectors now use the node's source range start as the map key, replacing the shared counter, keys are stable across repeated lints, traceable to source positions when debugging, and slightly cheaper than stringified numbers. (#2033)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.6...v5.26.7
+
+## v5.26.6 (2026-10-14)
+
+### 🏗️ Internal
+
+- `@eslint-react/core`: component and hook collectors now use sequential integer keys instead of random `randomBytes` hex keys, removing `node:crypto` from the lint hot path. (#2032) Thanks to @kurtextrem!
+- Bumped `effect` to `4.0.4`, `ts-pattern` to `5.9.2`, `fumadocs-core` and `fumadocs-ui` to `16.17.3`, `lucide-react` to `1.57.0`, `oxlint` to `1.88.0`, `typedoc-plugin-markdown` to `4.14.0`, and `undici` to `8.12.1`.
+
+### New Contributors
+
+- **Jacob Groß** (@kurtextrem) made their first contribution in #2032.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.5...v5.26.6
+
+## v5.26.5 (2026-10-13)
+
+### 🐞 Fixes
+
+- `react-x/set-state-in-effect`: a `setState` on the right side of a short-circuit operator (`&&`, `||`, `??`) is now exempt when the left operand is ref-derived (ex: `ref.current && setData(1)`), matching the existing ref-gated conditional exemption; a left-side `setState` still runs unconditionally and stays reported. (#2031)
+- `react-x/set-state-in-effect`: setup identifiers are now collected from the setup argument of the effect call only; the callee and the deps array are no longer scanned, so a function referenced only in the deps array (ex: `useEffect(setup, [helper])`) is no longer mistaken for the setup and its `setState` calls stay unattributed. (#2031)
+- `react-x/set-state-in-effect`: arrow function parameters are no longer collected as callback-body setter references (ex: the `setState` in `useMemo((setState) => ..., [])`); only actual callback bodies are collected (ex: `useMemo(() => setState, [])`). (#2031)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.4...v5.26.5
+
+## v5.26.4 (2026-10-13)
+
+### 🐞 Fixes
+
+- The name lookup now stops at function boundaries, so expression-bodied factory functions and custom hooks (ex: `export const useAnchor = () => useRef(null)`) are no longer misreported; calls inside JSX expressions, computed keys, or class static blocks no longer fall back to the outer variable. (#2029) Closes #2026.
+
+  Affected rules:
+  - `react-naming-convention/context-name`
+  - `react-naming-convention/id-name`
+  - `react-naming-convention/ref-name`
+
+- The name lookup no longer crosses containers or derived values (ex: `const refs = [useRef(null)]`, `const n = useRef(0) + 1`), so such calls are no longer reported on the enclosing variable; sequence expressions check only the last value, and unresolvable computed keys (ex: `{ [key]: useRef(null) }`) no longer fall back to the outer variable. (#2030)
+
+  Affected rules:
+  - `react-naming-convention/context-name`
+  - `react-naming-convention/id-name`
+  - `react-naming-convention/ref-name`
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.3...v5.26.4
+
+## v5.26.3 (2026-10-12)
+
+### 🐞 Fixes
+
+- An enclosing object literal property key now takes precedence over the outer assignment target when statically known (ex: `const refs = { myRef: useRef(0) }`); computed keys with string literals (ex: `refs["value"] = useRef(null)`) are now checked, and unresolvable computed keys are no longer reported. (#2028)
+
+  Affected rules:
+  - `react-naming-convention/context-name`
+  - `react-naming-convention/id-name`
+  - `react-naming-convention/ref-name`
+
+- `react-naming-convention/ref-name`: immediate dereferences of the `useRef` result through TypeScript type wrappers (ex: `(useRef(null) as { current: null }).current`, `useRef(null)!.current`) are no longer reported, extending the #1375 fix. (#2028)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.2...v5.26.3
+
+## v5.26.2 (2026-10-12)
+
+### ✨ New
+
+- `react-x/no-unused-props`: improved prop usage detection. Props parameters with default values (ex: `function Component(props: Props = defaultProps)`) are now unwrapped and analyzed, props aliased to a local variable (ex: `const alias = props`) are tracked through the alias, and template literals without substitutions (ex: ``props[`foo`]``) are recognized as static prop keys. (#2021)
+
+### 🐞 Fixes
+
+- `react-x/no-unused-props`: a component whose used prop keys cannot be fully determined (ex: it passes the whole props object to another function) now marks all of its declared props as used, so a props declaration shared with another fully analyzable component is no longer reported as unused. (#2021)
+- `react-x/set-state-in-effect`: ref-derived values that reach the `setState` argument through assignment statements (rather than the declaration initializer) are now recognized; only writes that lexically precede the use and live in the use's own function or an ancestor count. (#2027)
+- `react-x/set-state-in-effect`: parameters of a helper invoked from the effect setup are now treated as ref-derived when the call-site argument is ref-derived, matched per call site by parameter definition. (#2027)
+- `react-x/set-state-in-effect`: a `.current` read rooted at a function parameter is now recognized as a ref read (ex: `setReferenceElement(anchor?.current)` where `anchor` is a `RefObject` prop); previously only parameters named `ref` or ending in `Ref` were recognized. (#2027)
+- `react-x/no-unused-class-component-members`: public methods (including function-valued properties) of an exported class component are no longer reported as unused, as they may be part of the component's imperative API invoked by consumers through refs. Data fields, `private`/`protected` members, and members of non-exported classes are still reported. (#2024)
+
+### 🏗️ Internal
+
+- Ordered message ids by first usage and unified default/suggestion message id naming across `react-dom`, `react-jsx`, `react-web-api`, and `react-x` rules. (#2022)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.1...v5.26.2
+
+## v5.26.1 (2026-10-12)
+
+### 🏗️ Internal
+
+- Renamed the internal suggestion message id from `"replace"` to `"suggest"`.
+
+  Affected rules:
+  - `react-x/no-context-provider`
+  - `react-x/no-forward-ref`
+  - `react-x/no-use-context`
+
+- `react-x/immutability`: moved context-dependent helpers from `helpers.ts` into `origins.ts` and `effects.ts` to match the fact-based implementation pattern.
+- `react-x/globals`: moved `resolveToFunction` from `helpers.ts` to `origins.ts`.
+- Bumped `effect` to `4.0.3`, `tsl-dx` to `0.14.1`, `@tsconfig/node20` to `20.1.10`, and `@types/node` to `20.19.43`.
+
+### 📝 Documentation
+
+- Refreshed spec diff verification dates and notes for `react-x` rules.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.26.0...v5.26.1
+
+## v5.26.0 (2026-10-11)
+
+### ✨ New
+
+- Lowered the minimum required Node.js version from `>=22.0.0` to `>=20.19.0`. (#2020)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.25.0...v5.26.0
+
+## v5.25.0 (2026-10-11)
+
+### ✨ New
+
+- `react-dom/no-unsafe-target-blank`: added an `allowReferrer` option (default: `false`). When enabled, `rel="noopener"` alone is accepted and the suggested fix adds `rel="noopener"` instead of `rel="noreferrer noopener"`, preserving referrer information while still requiring an explicit token. (#2019) Closes #2012.
+
+### 🏗️ Internal
+
+- `@eslint-react/ast`: added `hasParent` and `hasEnclosingTryBlock` shortcuts to `Traverse`. (#2016)
+- `@eslint-react/ast`: renamed the `types` module to `tree` and narrowed the `Extract.unwrap` result type. (#2017)
+- `@eslint-react/core`: removed the unused `REACT_BUILTIN_HOOK_NAMES` constant.
+- Bumped `tsdown` to `0.23.1`, `@effect/platform-node` to `4.0.3`, `pnpm` to `12.11.2`, `@types/node` to `26.6.5`, `setup-uv` to `v10.3.0`, and `fumadocs` and `lucide-react` in the website.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.10...v5.25.0
+
+## v5.24.10 (2026-10-09)
+
+### 📝 Documentation
+
+- Added a link to the Astryx `no-react-introspection` rule in the `react-x/no-children-count` and `react-x/no-children-map` rule documentation.
+
+### 🏗️ Internal
+
+- Disabled test isolation in the vitest config.
+- Reordered `react-web-api/no-leaked-event-listener` test specs from typical cases to edge cases. (#2015)
+- Unified `KNOWN_`-prefixed constant names. (#2014)
+
+  Affected rules:
+  - `react-x/no-array-index-key`
+  - `react-x/no-missing-key`
+
+- Bumped `effect` to `4.0.2`, `@effect/platform-node` to `4.0.2`, `nx` to `23.3.0`, `vite` to `8.3.4`, `lucide-react` to `1.53.0`, and `pnpm` to `12.10.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.9...v5.24.10
+
+## v5.24.9 (2026-10-08)
+
+### 🐞 Fixes
+
+- `react-x/set-state-in-effect`: optional chaining in a `setState` argument (ex: `setData(ref.current?.value)`, `setWidth(el?.offsetWidth ?? 0)` where `el` is ref-derived) no longer defeats the ref-value exemption; the `ChainExpression` wrapper is now unwrapped during ref-source detection. (#2011)
+
+### 📝 Documentation
+
+- Aligned rule documentation with the current react.dev reference docs. (#2013)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.8...v5.24.9
+
+## v5.24.8 (2026-10-07)
+
+### 🐞 Fixes
+
+- `react-x/rules-of-hooks`: removed the incorrect `FIX` feature declaration; the rule does not provide an auto-fix and is no longer advertised as fixable. (#2009)
+
+### 🏗️ Internal
+
+- Added edge-case test specs from the v5.24.7 change review covering `react-x/immutability`, `react-x/set-state-in-render`, `react-web-api/no-leaked-event-listener`, and the leaked-observer rules.
+- Bumped `next` to `16.4.0`, `vite` to `8.3.3`, and related dependencies.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.7...v5.24.8
+
+## v5.24.7 (2026-10-07)
+
+### 🐞 Fixes
+
+- `react-x/immutability`: no longer reports rebinding a plain local alias of props/state as a mutation; destructured props rebinding and member writes through aliases are still reported. (#1995)
+- `react-x/set-state-in-render`: `setState` calls after nested component or hook declarations are now attributed to the outer component again. (#2004)
+- `react-x/set-state-in-render`: anonymous callbacks passed directly to `memo()`/`forwardRef()` are now treated as component render functions. (#1998)
+- `react-web-api/no-leaked-fetch`: signal alias chains are now resolved recursively, so fetches with aliased signals correctly pair with their cleanup `abort` call. (#1997)
+- `react-web-api/no-leaked-event-listener`: bare global `addEventListener(...)` calls now pair with matching `removeEventListener(...)` cleanup calls. (#1996)
+- `react-web-api/no-leaked-event-listener`: a `signal` destructured from `new AbortController()` is now recognized. (#2001)
+- `disconnect()` / `unobserve(...)` now only count as cleanup in the cleanup phase; `useRef`-held observer instances are tracked; `unobserve(...)` inside the observer callback no longer pairs with `observe(...)`. (#2002, #2003)
+
+  Affected rules:
+  - `react-web-api/no-leaked-resize-observer`
+  - `react-web-api/no-leaked-intersection-observer`
+
+### 🏗️ Internal
+
+- Bumped `typescript-eslint` to `8.71.1` and `postcss` to `8.5.29`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.6...v5.24.7
+
+## v5.24.6 (2026-10-06)
+
+### 🐞 Fixes
+
+- `react-x/no-unused-props`: computed member access and destructuring with an identifier key (ex: `props[key]`, `const { [key]: value } = props`) no longer count as usage of a prop named after the key; the rule now bails out on such dynamic keys instead of reporting actually-used props as unused. (#1994)
+- `react-x/set-state-in-effect`: object-pattern destructuring of the `useState` tuple is now resolved by numeric key: a name bound at key 0 (ex: `const { 0: value } = useState()`) is no longer mistaken for the setter, while key 1 (ex: `const { 1: setData } = useState()`) is still recognized. (#1994)
+- `react-x/set-state-in-render`: same `useState` object-pattern destructuring fix as `set-state-in-effect`. (#1994)
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.5...v5.24.6
+
+## v5.24.5 (2026-10-06)
+
+### 🏗️ Internal
+
+- Self-linted rule implementations with `eslint-plugin-eslint-plugin`, removing redundant empty `defaultOptions` declarations and enforcing `meta.defaultOptions` for rules with options. (#1993) Thanks to @rakleed and @Rel1cx!
+- Minor code cleanups. Thanks to @Rel1cx!
+
+  Affected rules:
+  - `react-web-api/no-leaked-intersection-observer`
+  - `react-x/no-create-ref`
+  - `react-x/no-nested-lazy-component-declarations`
+  - `react-x/use-state`
+
+- Bumped `effect` to `4.0.1`, `pnpm` to `12.9.1`, `fumadocs-core` and `fumadocs-ui` to `16.16.1`, `lucide-react` to `1.52.0`, `tsl-dx` to `0.14.0`, and `tinybench` to `6.2.0`. Thanks to @Rel1cx!
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.24.4...v5.24.5
+
 ## v5.24.4 (2026-10-05)
 
 ### 🏗️ Internal
@@ -50,7 +747,13 @@
 ### 🏗️ Internal
 
 - `@local/eff`: added predicate combinators and type guards synced with effect, and migrated call sites across the workspace to them. (#1989)
-- `react-x/set-state-in-effect`, `react-x/set-state-in-render`, and `react-x/use-memo`: reworked to the fact-based implementation pattern — fact collection (`collect.ts`), provenance resolution (`origins.ts`), and violation inference (`effects.ts`) are now separate modules, with `lib.ts` replaced by a pure-AST `helpers.ts`; `set-state-in-effect` again classifies a hook name configured as both `additionalStateHooks` and `additionalEffectHooks` as a state hook first. (#1983, #1985, #1986)
+- Reworked to the fact-based implementation pattern — fact collection (`collect.ts`), provenance resolution (`origins.ts`), and violation inference (`effects.ts`) are now separate modules, with `lib.ts` replaced by a pure-AST `helpers.ts`; `set-state-in-effect` again classifies a hook name configured as both `additionalStateHooks` and `additionalEffectHooks` as a state hook first. (#1983, #1985, #1986)
+
+  Affected rules:
+  - `react-x/set-state-in-effect`
+  - `react-x/set-state-in-render`
+  - `react-x/use-memo`
+
 - `react-x/use-state`: aligned the nested-expression collectors' visitor keys to callee-first order, matching `eslint-visitor-keys`; no behavior change. (#1988)
 - Migrated package unit tests to the shared `@local/testkit` helpers. (#1987)
 - Renamed message ids to kebab-case across all plugins. (#1984)
@@ -77,7 +780,11 @@
 ### 🐞 Fixes
 
 - Added the missing `react-x/static-components` rule to the `disable-experimental` preset. (#1980)
-- Fixed type imports in `react-x/exhaustive-deps` and `react-x/rules-of-hooks` (`RuleFeature` is now imported from `@eslint-react/eslint` instead of `@eslint-react/shared`).
+- Fixed type imports (`RuleFeature` is now imported from `@eslint-react/eslint` instead of `@eslint-react/shared`).
+
+  Affected rules:
+  - `react-x/exhaustive-deps`
+  - `react-x/rules-of-hooks`
 
 ### 📝 Documentation
 
@@ -218,7 +925,9 @@
 
 ### 🐞 Fixes
 
-- Fixed missed reports where a timer, fetch controller, or observer created in one effect was treated as cleaned up because an unrelated cleanup in another effect referenced a different variable with the same name; identifier matching now resolves both sides to their variables by scope instead of comparing names only. (#1969) Affected rules:
+- Fixed missed reports where a timer, fetch controller, or observer created in one effect was treated as cleaned up because an unrelated cleanup in another effect referenced a different variable with the same name; identifier matching now resolves both sides to their variables by scope instead of comparing names only. (#1969)
+
+  Affected rules:
   - `react-web-api/no-leaked-timeout`
   - `react-web-api/no-leaked-interval`
   - `react-web-api/no-leaked-fetch`
@@ -227,13 +936,16 @@
 
 ### 🏗️ Internal
 
-- Simplified the `react-web-api` leaked-resource rules by replacing manual function-context stack tracking with `Traverse.findParent` ancestor lookup, and added boundary tests covering deeply nested callbacks, cross-effect pairing, and wrapped or referenced setup callbacks. (#1969) Affected rules:
+- Simplified the `react-web-api` leaked-resource rules by replacing manual function-context stack tracking with `Traverse.findParent` ancestor lookup, and added boundary tests covering deeply nested callbacks, cross-effect pairing, and wrapped or referenced setup callbacks. (#1969)
+
+  Affected rules:
   - `react-web-api/no-leaked-timeout`
   - `react-web-api/no-leaked-interval`
   - `react-web-api/no-leaked-fetch`
   - `react-web-api/no-leaked-event-listener`
   - `react-web-api/no-leaked-resize-observer`
   - `react-web-api/no-leaked-intersection-observer`
+
 - `@eslint-react/var`: `isAssignmentTargetEqual` no longer short-circuits same-name identifiers through structural equality; identifier pairs are compared with scope-aware value equality. (#1969)
 - `react-x/no-unused-class-component-members`: removed the manual class and method context stacks; the enclosing class and method are now resolved at the hit point with `Traverse.findParent` ancestor lookup, and the per-class member definition/usage maps are initialized lazily. (#1970)
 
@@ -323,7 +1035,9 @@
 
 ### 🐞 Fixes
 
-- Fixed false negatives in the JSX element resolver used by the `react-dom` rules: polymorphic components written as member expressions (e.g. `<motion.div as="button">`) were mistaken for host elements, so the polymorphic prop was ignored and these rules skipped them entirely; they are now resolved through the polymorphic prop and checked like the underlying DOM element. String values of the polymorphic prop are also normalized to lowercase, so `as="BUTTON"` is treated as `button`. Affected rules:
+- Fixed false negatives in the JSX element resolver used by the `react-dom` rules: polymorphic components written as member expressions (e.g. `<motion.div as="button">`) were mistaken for host elements, so the polymorphic prop was ignored and these rules skipped them entirely; they are now resolved through the polymorphic prop and checked like the underlying DOM element. String values of the polymorphic prop are also normalized to lowercase, so `as="BUTTON"` is treated as `button`.
+
+  Affected rules:
   - `react-dom/no-missing-button-type`
   - `react-dom/no-missing-iframe-sandbox`
   - `react-dom/no-unsafe-iframe-sandbox`
@@ -672,7 +1386,9 @@
 ### 🐞 Fixes
 
 - `@eslint-react/ast`: removed `Extract.getPropertyName` and added `Extract.getCalleeName` for simpler callee name resolution. (#1905)
-- Rules that match calls by method name no longer treat computed string-literal property access as a static match (e.g. `obj["foo"]()` is no longer resolved to `"foo"`). This avoids relying on the runtime value of computed keys and aligns callee matching across the codebase. Affected rules:
+- Rules that match calls by method name no longer treat computed string-literal property access as a static match (e.g. `obj["foo"]()` is no longer resolved to `"foo"`). This avoids relying on the runtime value of computed keys and aligns callee matching across the codebase.
+
+  Affected rules:
   - `react-dom/no-dangerously-set-innerhtml`
   - `react-dom/no-find-dom-node`
   - `react-dom/no-flush-sync`
@@ -680,6 +1396,7 @@
   - `react-web-api/no-leaked-fetch`
   - `react-x/globals`
   - `react-x/immutability`
+
 - `core.isJsxLike`: no longer treats `React['createElement']` calls as JSX-like, since the callee is accessed through a computed member expression.
 
 ### 🏗️ Internal
@@ -955,7 +1672,9 @@
 
 ### 🐞 Fixes
 
-- Fixed an issue where several rules treated computed identifier keys in spread props (e.g. `<div {...{ [key]: value }} />`) as static prop names. The actual property name is the runtime value of the variable; computed string literal keys are still recognized. Affected rules:
+- Fixed an issue where several rules treated computed identifier keys in spread props (e.g. `<div {...{ [key]: value }} />`) as static prop names. The actual property name is the runtime value of the variable; computed string literal keys are still recognized.
+
+  Affected rules:
   - `react-x/no-missing-key`
   - `react-jsx/no-children-prop-with-children`
   - `react-jsx/no-children-prop`
@@ -970,6 +1689,7 @@
   - `react-dom/no-void-elements-with-children`
   - `react-web-api/no-leaked-event-listener`
   - `react-web-api/no-leaked-fetch`
+
 - Fixed `react-x/unsupported-syntax` to no longer report IIFEs in JSX. This makes the rule consistent with the upstream [`react-hooks/unsupported-syntax`](https://react.dev/reference/eslint-plugin-react-hooks/lints/unsupported-syntax) and removes the `iife` message.
 
 ### ✨ New
@@ -4743,7 +5463,7 @@ The old rule names will still be available until the next major update to avoid 
 ### 🐞 Fixes
 
 - fix: correct readonly checks and test cases in `prefer-read-only-props` by @Rel1cx in <https://github.com/Rel1cx/eslint-react/pull/957>
-- fix: rework `naming-convention/component-name` rule to follow [eslint-plugin-react-hooks@5.0](https://github.com/facebook/react/releases/tag/eslint-plugin-react-hooks%405.0.0) by @Rel1cx in <https://github.com/Rel1cx/eslint-react/pull/959>
+- fix: rework `naming-convention/component-name` rule to follow [eslint-plugin-react-hooks@5.0](https://github.com/react/react/releases/tag/eslint-plugin-react-hooks%405.0.0) by @Rel1cx in <https://github.com/Rel1cx/eslint-react/pull/959>
   > Component names now need to start with an uppercase letter instead of a non-lowercase letter. This means `_Button` or `_component` are no longer valid.
 - fix: `naming-convention/use-state` fails with multiple words, closes #960 by @Rel1cx in <https://github.com/Rel1cx/eslint-react/pull/961>
 
@@ -5920,7 +6640,7 @@ function useAuth() {
 ### 🪄 Improvements
 
 - Add `react/no-clone-element` to `recommended` and `recommended-legacy` presets
-- Improve rule `react/no-unstable-nested-components`, make its behavior closer to [react-hooks/no-nested-components](https://github.com/facebook/react/pull/25360)
+- Improve rule `react/no-unstable-nested-components`, make its behavior closer to [react-hooks/no-nested-components](https://github.com/react/react/pull/25360)
 - Update `@typescript-eslint`'s packages to `6.16.0`
 
 ## v0.10.1-beta.1 (2023-12-26)
@@ -5934,7 +6654,7 @@ function useAuth() {
 ### 🪄 Improvements
 
 - Add `react/no-clone-element` to `recommended` and `recommended-legacy` presets
-- Improve rule `react/no-unstable-nested-components`, make its behavior closer to [react-hooks/no-nested-components](https://github.com/facebook/react/pull/25360)
+- Improve rule `react/no-unstable-nested-components`, make its behavior closer to [react-hooks/no-nested-components](https://github.com/react/react/pull/25360)
 
 ## v0.10.0 (2023-12-21)
 

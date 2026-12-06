@@ -6,7 +6,7 @@ export type MaxComponentPerFileOptions = {
   max: number;
 };
 
-/** Prevent defining more than one component per file. */
+/** Limit the number of components that can be defined per file. */
 export function maxComponentPerFile(options: MaxComponentPerFileOptions): RuleFunction {
   const { max } = options;
   return (context, { collect }) => {
@@ -14,9 +14,14 @@ export function maxComponentPerFile(options: MaxComponentPerFileOptions): RuleFu
     return merge(visitor, {
       "Program:exit"(program) {
         const components = query.all(program);
+
+        // Report every component beyond the limit
         for (const { name, node } of components.slice(max)) {
           context.report({
-            message: `Declare only ${max} component${max !== 1 ? "s" : ""} per file. Found extra component "${name ?? "anonymous"}".`,
+            message: [
+              `Declare only ${max} component${max !== 1 ? "s" : ""} per file.`,
+              `Found extra component "${name ?? "anonymous"}".`,
+            ].join(" "),
             node,
           });
         }

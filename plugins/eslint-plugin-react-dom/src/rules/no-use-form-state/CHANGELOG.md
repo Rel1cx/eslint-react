@@ -5,6 +5,16 @@ All notable changes to the `react-dom/no-use-form-state` rule will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.0] - 2026-11-10
+
+### Fixed
+
+- The autofix no longer prepends the `useActionState` import at the very top of the file: it merges into an existing import from the configured `importSource` when possible, skips the import when `useActionState` is already imported, and otherwise inserts the new import after existing imports, file-level directives, and header comments. (#2104)
+
+### Changed
+
+- Callee detection now uses the shared `isReactDOMCall` helper; direct and module-member `useFormState` calls remain matched, and the fix still imports `useActionState` from the configured `importSource`. No behavior change.
+
 ## [5.14.9] - 2026-07-15
 
 ### Changed

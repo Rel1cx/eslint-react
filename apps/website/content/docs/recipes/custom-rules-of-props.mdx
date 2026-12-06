@@ -9,7 +9,7 @@ This recipe contains four custom rules for validating JSX props:
 
 1. **[`noDuplicateProps`](#noduplicateprops)**: Reports duplicate props on a JSX element.
 2. **[`noDirectAccessProps`](#nodirectaccessprops)**: Reports direct member expression access of component props (e.g., `props.children`) and enforces destructuring assignment instead.
-3. **[`noExplicitSpreadProps`](#noexplicitspreadprops)**: Reports spreading object literals onto a JSX element instead of writing separate props. Includes auto-fix.
+3. **[`noExplicitSpreadProps`](#noexplicitspreadprops)**: Reports spreading object literals onto a JSX element instead of writing separate props. Reports only; no fix is provided.
 4. **[`noMixingControlledAndUncontrolledProps`](#nomixingcontrolledanduncontrolledprops)**: Reports mixing a controlled prop and its uncontrolled counterpart on the same element.
 
 ## noDuplicateProps
@@ -32,10 +32,11 @@ export function noDuplicateProps(options: noDuplicatePropsOptions = {}): RuleFun
   const { ignoreCase = false } = options;
   return (context) => ({
     JSXOpeningElement(node) {
-      const seen = new Map<string, string>();
+      // Track prop names already seen on this element
+      const seen = new Set<string>();
 
-      // ─── Check each attribute ──────────────────────
       for (const attr of node.attributes) {
+        // Guard: only plain attributes with simple names can be duplicates
         if (attr.type !== "JSXAttribute") continue;
         if (attr.name.type !== "JSXIdentifier") continue;
 
@@ -47,9 +48,10 @@ export function noDuplicateProps(options: noDuplicatePropsOptions = {}): RuleFun
             node: attr,
             message: `Duplicate prop "${attr.name.name}" found.`,
           });
-        } else {
-          seen.set(name, attr.name.name);
+          continue;
         }
+
+        seen.add(name);
       }
     },
   });
@@ -122,11 +124,15 @@ export function noDirectAccessProps(): RuleFunction {
       "Program:exit"(program) {
         for (const { node } of query.all(program)) {
           const [props] = node.params;
+          // Guard: only check components with a plain identifier props parameter (e.g. `props`, not destructuring)
           if (props == null) continue;
           if (props.type !== "Identifier") continue;
+
           const propName = props.name;
           const propVariable = context.sourceCode.getScope(node).variables.find((v) => v.name === propName);
           const propReferences = propVariable?.references ?? [];
+
+          // Report every member access on the props object (e.g. `props.foo`)
           for (const ref of propReferences) {
             const { parent } = ref.identifier;
             if (parent.type !== "MemberExpression") continue;
@@ -300,6 +306,8 @@ Reports when an object literal is spread directly onto a JSX element. This is un
 
 Only plain object literals are flagged. Conditional expressions, variables, and other non-literal spreads serve legitimate purposes and remain untouched.
 
+This rule only reports; it does not provide a fix.
+
 ## noMixingControlledAndUncontrolledProps
 
 ### Rule
@@ -329,7 +337,7 @@ export function noMixingControlledAndUncontrolledProps(): RuleFunction {
       for (const [controlled, uncontrolled] of CONTROLLED_PAIRS) {
         if (!props.has(controlled) || !props.has(uncontrolled)) continue;
 
-        const attrNode = node.attributes.find(
+        const attrNode = node.attributes.findLast(
           (a) =>
             a.type === "JSXAttribute"
             && a.name.type !== "JSXNamespacedName"
@@ -433,6 +441,6 @@ export default [
 
 ## Resources
 
-- [AST Explorer](https://ast-explorer.dev/#eNpNkE9PwzAMxb+K5dMmDbiXrQeQOCIEEqdcQuqJjDSpEncCVf3u2Al/donk3/Pzi71gwA5P9myLy35i3OEkgL8mauCKSvBRuRPuxyllhmeyjuGY0wgGsxYGb000UX1wNzOn+JTTVOAAi4kA7t2HIVPsmvW6vo9pIHEBpHgfvPvoYLOFQw/n5Afha514nKNjn+LP1M3yNwvW7jJq25Iy8Zwj7N+qAvqhg8FWGeyXX/e6v2mw1ygTZcEkC9YZBsmN9pVykWCDnYBgmYpsufvXH8hKFBVtqDYVTuVTa84z1VZlcrTgaXjh7PVQTVVRYldcvwGs9YT5) - A tool for exploring the abstract syntax tree (AST) of JavaScript code, which is essential for writing custom rules.
+- [AST Explorer](https://ast-explorer.dev/#eNpVUctOwzAQ/JWVD6iVCtxDEiQQiAMvAeLkS+pshINjR/amAgX/O+u4UPVieWd2Z9bjWRhRiL7ZNUF5PZLYiJEB+h4xA6cYjLYJV4zrYXSe4AUbRdB5N4AUPhVSXEgrbZqDq4nI2WfvxgAVzNICqA9tWo+2yKNny/noWuQpAGevjVafBazWUNWwc7plPC6KytlAe0lW6yarSPM1I6sZPHabf32IxZH9CSwNlwff7mnbo6Ly7u3hPnfeGBzQEvyAnYypIa7zzh5p8hbKbfZOT6ukyJUUSbaa+Yj1/Ocey/NM1/v1OTXHqS1yUqAamnf0gdeXomDANISBo9sc+Fts2BVDaljGEtGHr1STn3BpTRj/hNHYvpLXKf3MJjKytYi/+VeiPQ==) - A tool for exploring the abstract syntax tree (AST) of JavaScript code, which is essential for writing custom rules.
 - [ESLint Developer Guide](https://eslint.org/docs/latest/extend/custom-rules) - Official ESLint documentation for creating custom rules.
 - [Using the TypeScript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API#type-checker-apis) - TypeScript compiler API documentation for working with type information in custom rules.

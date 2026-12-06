@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-react-x",
-  "version": "5.24.4",
+  "version": "5.30.8",
   "description": "A set of composable ESLint rules for libraries and frameworks that use React as a UI runtime.",
   "keywords": [
     "react",
@@ -48,29 +48,30 @@
     "@eslint-react/jsx": "workspace:*",
     "@eslint-react/shared": "workspace:*",
     "@eslint-react/var": "workspace:*",
-    "@typescript-eslint/scope-manager": "^8.71.0",
-    "@typescript-eslint/types": "^8.71.0",
-    "@typescript-eslint/typescript-estree": "^8.71.0",
-    "@typescript-eslint/utils": "^8.71.0",
+    "@typescript-eslint/scope-manager": "^8.74.0",
+    "@typescript-eslint/types": "^8.74.0",
+    "@typescript-eslint/utils": "^8.74.0",
     "compare-versions": "^6.1.1",
-    "string-ts": "^2.3.1",
+    "string-ts": "^2.4.0",
     "ts-api-utils": "^2.5.0",
-    "ts-pattern": "^5.9.0"
+    "ts-pattern": "^5.9.2"
   },
   "devDependencies": {
     "@local/configs": "workspace:*",
     "@local/eff": "workspace:*",
     "@local/testkit": "workspace:*",
     "@rbxts/react": "17.3.7-ts.2",
-    "@types/react": "^19.3.0",
+    "@tsconfig/node20": "^20.1.11",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "dedent": "^1.7.2",
-    "eslint": "^10.12.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "tsdown": "^0.23.0",
+    "eslint": "^10.16.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.7",
     "tsl": "^1.0.30",
-    "tsl-dx": "^0.14.0",
+    "tsl-dx": "^0.15.2",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
@@ -83,7 +84,7 @@
     }
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=20.19.0"
   },
   "inlinedDependencies": {
     "@local/eff": "workspace:*"

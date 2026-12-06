@@ -216,8 +216,8 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         function Component({ cond, obj, items }) {
           try {
-            const result = cond && obj?.value && items.length;
-            return <div>{String(result)}</div>;
+            const fact = cond && obj?.value && items.length;
+            return <div>{String(fact)}</div>;
           } catch {
             return <div>error</div>;
           }
@@ -250,10 +250,38 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         function Component({ a, b, fallback }) {
           try {
-            const result = a ?? b ?? fallback.value;
-            return <span>{result}</span>;
+            const fact = a ?? b ?? fallback.value;
+            return <span>{fact}</span>;
           } catch {
             return <span>error</span>;
+          }
+        }
+      `,
+      errors: [{ messageId: "try-catch-with-jsx" }],
+    },
+    // Derived from react/compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler try-catch-optional-call.js
+    {
+      code: tsx`
+        function Component({ obj, arg }) {
+          try {
+            const fact = obj?.method?.(arg.value);
+            return <span>{fact ?? "no result"}</span>;
+          } catch {
+            return <span>error</span>;
+          }
+        }
+      `,
+      errors: [{ messageId: "try-catch-with-jsx" }],
+    },
+    // Derived from react/compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler try-catch-nested-optional-chaining.js
+    {
+      code: tsx`
+        function Component({ data, fallback }) {
+          try {
+            const value = data?.nested?.deeply?.value ?? fallback.default;
+            return <div>{value}</div>;
+          } catch {
+            return <div>error</div>;
           }
         }
       `,
@@ -293,6 +321,19 @@ ruleTester.run(RULE_NAME, rule, {
         }
       `,
       errors: [{ messageId: "try-catch-with-use" }],
+    },
+    // Optional-chained createElement is a JSX-like return value
+    {
+      code: tsx`
+        function Component() {
+          try {
+            return React?.createElement("div", null);
+          } catch (error) {
+            return null;
+          }
+        }
+      `,
+      errors: [{ messageId: "try-catch-with-jsx" }],
     },
   ],
   valid: [
@@ -477,27 +518,27 @@ ruleTester.run(RULE_NAME, rule, {
     // try/catch in IIFE inside component (should not crash getEnclosingTryBlock)
     tsx`
       function Component() {
-        const result = (() => {
+        const fact = (() => {
           try {
             return computeValue();
           } catch (e) {
             return null;
           }
         })();
-        return <div>{result}</div>;
+        return <div>{fact}</div>;
       }
     `,
     // try/catch in non-component IIFE (should not be reported)
     tsx`
       const helper = () => {
-        const result = (() => {
+        const fact = (() => {
           try {
             return computeValue();
           } catch (e) {
             return null;
           }
         })();
-        return result;
+        return fact;
       };
     `,
     // Derived from react/compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler try-catch.js
@@ -644,7 +685,7 @@ ruleTester.run(RULE_NAME, rule, {
     // try/catch in useMemo callback returning object
     tsx`
       function Component({ value }) {
-        const result = useMemo(() => {
+        const fact = useMemo(() => {
           if (value == null) {
             return null;
           }
@@ -654,7 +695,7 @@ ruleTester.run(RULE_NAME, rule, {
             return null;
           }
         }, [value]);
-        return <div>{result}</div>;
+        return <div>{fact}</div>;
       }
     `,
     // Derived from react/compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler repro-nested-try-catch-in-usememo.js

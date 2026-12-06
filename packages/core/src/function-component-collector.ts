@@ -1,9 +1,8 @@
 import { Extract, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
-import type { RuleContext } from "@eslint-react/eslint";
+import { type RuleContext, getText } from "@eslint-react/eslint";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { ESLintUtils } from "@typescript-eslint/utils";
-import { randomBytes } from "node:crypto";
-import { SEL_FUNCTION_DISPLAY_NAME_ASSIGNMENT, getFunctionDirectives, getFunctionInitPath } from "./function";
+import { type FunctionDisplayNameAssignment, SEL_FUNCTION_DISPLAY_NAME_ASSIGNMENT, getFunctionDirectives, getFunctionInitPath } from "./function";
 import {
   DEFAULT_COMPONENT_DETECTION_HINT,
   type FunctionComponentDetectionHint,
@@ -14,7 +13,7 @@ import {
   isFunctionWithLooseComponentName,
 } from "./function-component";
 import { isHookCall, isHookTag } from "./hook";
-import { isJsxLike } from "./jsx";
+import { isJSXLike } from "./jsx";
 
 interface FunctionEntry extends FunctionComponentSemanticNode {
   isFunctionComponentDefinition: boolean;
@@ -51,17 +50,16 @@ export function getFunctionComponentCollector(
   } = options;
 
   const functionEntries: FunctionEntry[] = [];
-  const components = new Map<string, FunctionComponentSemanticNode>();
+  const components = new Map<number, FunctionComponentSemanticNode>();
 
-  const getText = (n: TSESTree.Node) => context.sourceCode.getText(n);
   const getCurrentEntry = () => functionEntries.at(-1) ?? null;
   const onFunctionEnter = (node: TSESTreeFunction) => {
-    const key = randomBytes(8).toString("hex");
+    const key = node.range[0];
     const exp = Traverse.findParent(node, (n) => n.type === AST.ExportDefaultDeclaration);
     const isExportDefault = exp != null;
     const isExportDefaultDeclaration = exp != null && Extract.unwrap(exp.declaration) === node;
     const id = getFunctionComponentId(context, node);
-    const name = id == null ? null : Extract.getFullyQualifiedName(id, getText);
+    const name = id == null ? null : Extract.getFullyQualifiedName(id, getText(context));
     const initPath = getFunctionInitPath(node);
     const directives = getFunctionDirectives(node);
     const entry = {
@@ -107,17 +105,17 @@ export function getFunctionComponentCollector(
       if (body.type === AST.BlockStatement) return;
       entry.rets.push(body);
       if (!entry.isFunctionComponentDefinition) return;
-      if (!components.has(entry.key) && !isJsxLike(context, body, hint)) return;
+      if (!components.has(entry.key) && !isJSXLike(context, body, hint)) return;
       components.set(entry.key, entry);
     },
     ...collectDisplayName
       ? {
-        [SEL_FUNCTION_DISPLAY_NAME_ASSIGNMENT](node: TSESTree.AssignmentExpression) {
+        [SEL_FUNCTION_DISPLAY_NAME_ASSIGNMENT](node: FunctionDisplayNameAssignment) {
           const { left, right } = node;
-          if (left.type !== AST.MemberExpression) return;
           const componentName = left.object.type === AST.Identifier
             ? left.object.name
             : null;
+          // Known limitation: name-based matching does not resolve lexical bindings, so nested scopes reusing a component name can cause the assignment to be attached to the wrong component.
           const component = [...components.values()].findLast(({ name }) => name != null && name === componentName);
           if (component == null) return;
           component.displayName = right;
@@ -138,7 +136,7 @@ export function getFunctionComponentCollector(
       entry.rets.push(node.argument);
       if (!entry.isFunctionComponentDefinition) return;
       const { argument } = node;
-      if (!components.has(entry.key) && !isJsxLike(context, argument, hint)) return;
+      if (!components.has(entry.key) && !isJSXLike(context, argument, hint)) return;
       components.set(entry.key, entry);
     },
     TaggedTemplateExpression(node: TSESTree.TaggedTemplateExpression) {

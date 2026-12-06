@@ -14,10 +14,11 @@ export default createRule<[], MessageID>({
   meta: {
     type: "problem",
     docs: {
-      description: "Disallows nesting lazy component declarations inside other components or hooks.",
+      description: "Disallows declaring lazy components that wrap dynamic imports inside other components or hooks.",
     },
     messages: {
-      default: "Do not declare lazy components inside other components or hooks. Instead, always declare them at the top level of your module.",
+      default:
+        "Do not declare lazy components that wrap dynamic imports inside other components or hooks. Instead, always declare them at the top level of your module.",
     },
     schema: [],
   },
@@ -26,6 +27,8 @@ export default createRule<[], MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
+  // Fast path: skip if `lazy` is not present in the file
+  if (!context.sourceCode.text.includes("lazy")) return {};
   const fc = core.getFunctionComponentCollector(context);
   const cc = core.getClassComponentCollector(context);
   const hc = core.getHookCollector(context);
@@ -49,7 +52,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
           ...cc.api.getAllComponents(program),
         ];
         for (const lazy of lazyCalls) {
-          if (Traverse.findParent(lazy, (n) => significantParents.some((p) => p.node === n)) != null) {
+          if (Traverse.hasParent(lazy, (n) => significantParents.some((p) => p.node === n))) {
             context.report({
               messageId: "default",
               node: lazy,

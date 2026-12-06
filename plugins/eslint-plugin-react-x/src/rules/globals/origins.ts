@@ -1,5 +1,6 @@
-import { Check, Extract } from "@eslint-react/ast";
+import { Check, Extract, type TSESTreeFunction } from "@eslint-react/ast";
 import type { RuleContext } from "@eslint-react/eslint";
+import { resolveOriginChain } from "@eslint-react/var";
 import { DefinitionType, ScopeType } from "@typescript-eslint/scope-manager";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { findVariable } from "@typescript-eslint/utils/ast-utils";
@@ -42,4 +43,14 @@ export function resolveGlobalOrigin(context: RuleContext, node: TSESTree.Express
   const initializer = Extract.unwrap(definition.node.init);
   if (initializer.type !== AST.Identifier && initializer.type !== AST.MemberExpression) return null;
   return resolveGlobalOrigin(context, initializer, seen);
+}
+
+/** Resolve a direct call target, following simple function aliases. */
+export function resolveToFunction(context: RuleContext, node: TSESTree.Node): TSESTreeFunction | null {
+  const expression = Extract.unwrap(node);
+  if (Check.isFunction(expression)) return expression;
+  if (!Check.isIdentifier(expression)) return null;
+  const origin = resolveOriginChain(context, expression);
+  const unwrapped = origin == null ? null : Extract.unwrap(origin);
+  return unwrapped != null && Check.isFunction(unwrapped) ? unwrapped : null;
 }

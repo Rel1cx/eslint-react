@@ -5,13 +5,16 @@ import { DefinitionType } from "@typescript-eslint/scope-manager";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { findVariable } from "@typescript-eslint/utils/ast-utils";
 
+/** Global coercion functions whose result still derives from the array index, so a key built from it remains index-based. */
+export const KNOWN_COERCION_FUNCTIONS = new Set(["Number", "String"]);
+
 /**
  * Iterator-like methods that pass the item's index to their callback,
  * mapped to the position of the index parameter in the callback's parameter list.
  * `map` and `forEach` also cover `Children.map` and `Children.forEach`,
  * whose callback is the second argument instead of the first.
  */
-const INDEX_PARAM_POSITIONS = new Map<string, number>([
+const KNOWN_INDEX_PARAM_POSITIONS = new Map<string, number>([
   ["every", 1],
   ["filter", 1],
   ["find", 1],
@@ -49,19 +52,17 @@ export function isArrayIndexReference(context: RuleContext, node: TSESTree.Ident
   const callee = Extract.unwrap(call.callee);
   if (callee.type !== AST.MemberExpression) return false;
   if (!Check.isIdentifier(callee.property)) return false;
-  const indexPosition = INDEX_PARAM_POSITIONS.get(callee.property.name);
+  const indexPosition = KNOWN_INDEX_PARAM_POSITIONS.get(callee.property.name);
   if (indexPosition == null) return false;
   // The callback is the first argument, or the second for `Children.map`/`Children.forEach`
   const callbackPosition = core.isChildrenMap(context, callee) || core.isChildrenForEach(context, callee)
     ? 1
     : 0;
   if (call.arguments[callbackPosition] !== argument) return false;
-  // The resolved binding must be the parameter at the index position itself,
-  // possibly wrapped in a default value assignment (e.g. `(item, i = 0) => ...`)
+  // The resolved binding must be the parameter at the index position itself, possibly wrapped in a default value assignment (e.g. `(item, i = 0) => ...`)
   const param = callback.params[indexPosition];
   if (param == null) return false;
-  return param === def.name
-    || (param.type === AST.AssignmentPattern && param.left === def.name);
+  return (param.type === AST.AssignmentPattern ? param.left : param) === def.name;
 }
 
 /**

@@ -5,6 +5,70 @@ All notable changes to the `react-x/set-state-in-effect` rule will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.3] - 2026-11-16
+
+### Fixed
+
+- Setter bindings are now recognized when the state hook call is wrapped in a TypeScript or chain expression (ex: `const [s, setS] = useState() as any`, `const [s, setS] = useState()!`); previously such setters were not detected, so synchronous calls to them in effects were silently missed. (#2117)
+
+## [5.30.0] - 2026-11-10
+
+### Fixed
+
+- TypeScript-wrapped setups (ex: `useEffect((setup as () => void)!, [])`) are resolved correctly.
+- Zero-argument setters called directly in the setup (ex: `setData()`) are now reported, matching indirect calls.
+- Timer or event callbacks nested in `useCallback`/`useEffectEvent` are no longer treated as synchronous setters.
+- Ref provenance now also covers TypeScript assertions, computed member keys, local getters, and state-held DOM nodes from callback refs; same-branch plain writes replace earlier ref-derived writes, guard-test setters cannot self-exempt, and ref guards propagate through helpers and IIFEs.
+- Nested and outer effect setups are now analyzed independently.
+- A synchronous setter call whose callee may resolve to more than one setter (ex: `(cond ? setA : setB)(1)`, or a `useMemo` selector returning one of two setters) now reports every possible setter instead of only the first one.
+- The ref-derived exemption now also applies when the ref-derived value is not the first argument of a custom state hook's setter (ex: `setValue(0, ref.current)` with `additionalStateHooks`).
+- A ref-derived early-return guard now also gates the statements after it when it sits inside a `try` block (with no catch, or a catch that terminates), a `switch` case, or a bare block, when it terminates the `else` branch, and when the setState runs inside a `while`/`for` body or a `for` update clause whose test reads a ref. A branch that is a `try` whose paths all terminate now counts as terminating too.
+- Ref provenance now recognizes a value written in an IIFE, including nested and TypeScript-wrapped ones (ex: `let next = 0; (() => { next = ref.current; })(); setData(next)`). Internal branches of the write are preserved, writes in deferred positions (instance class field initializers and parameter defaults) are excluded, and an assignment whose right-hand side is the IIFE is ordered after the writes it performs. Writes inside async/generator IIFEs or non-invoked nested functions remain excluded.
+- Multiple setter calls reached through the same effect-side trigger are now reported once per setter name instead of printing identical diagnostics at the same location.
+
+### Changed
+
+- Reworked around explicit effect roots, recursive value resolution, and a synchronous call graph. Stable aliases, multi-level helpers, named setups, IIFEs, and `useCallback`/`useMemo`/`useEffectEvent` wrappers now share one resolution path; indirect diagnostics point at the effect-side trigger and dedupe by setter sink. Async functions remain deferred (documented limitation). (#2075)
+- Setters are now recognized only as the second element of a `useState` array destructuring; tuple-index access (`data[1]()`, `data.at(1)()`, `data[index]()`) and object-pattern numeric keys are no longer detected. (#2075)
+- Identifier and return-expression collection now uses the shared `Collect` helpers from `@eslint-react/ast`. Identifier collection now also visits computed property keys, rest elements, and JSX expression containers, so ref provenance is recognized in these positions. (#2080)
+- Effect setup parameters are now unwrapped inline after `resolveBindingTarget` was removed from `@eslint-react/var`; no behavior change.
+- Added behavior boundary, edge-case, and unit tests, renamed `isParameterId` to `isInitializedFromParameter`, and refreshed the React Compiler spec comparison. No behavior change.
+
+## [5.28.6] - 2026-10-22
+
+### Fixed
+
+- The ref-derived parameter exemption now also applies to helpers wrapped in `useCallback` (ex: `measure(ref.current)` where `measure = useCallback((el) => { setWidth(el.offsetWidth); }, [])`) — previously call-site argument mapping stopped at the hook call, so only plain functions qualified.
+- A helper call behind a ref-derived guard (`if`, ternary, short-circuit, or early return) now exempts the `setState` calls it reaches, as a `setState` written in its place would be (ex: `if (!anchorRef.current) return; commitPosition(0, true);`); each call site is judged on its own — the same helper called before the guard, or passed a plain value outside one (ex: `commitPosition(0, false)` in an `!isOpen` branch), stays reported.
+
+## [5.26.5] - 2026-10-13
+
+### Fixed
+
+- A `setState` call on the right side of a short-circuit operator (`&&`, `||`, `??`) is now exempt when the left operand is ref-derived (ex: `ref.current && setData(1)`), aligning with the existing exemption for ref-gated `if` statements, conditional expressions, and early-return guards. A `setState` on the left side (ex: `setData(1) && ref.current`) still runs unconditionally and stays reported.
+- Setup identifiers are now collected from the setup argument of the effect call only; the callee and the deps array are no longer scanned, so a function referenced only in the deps array (ex: `useEffect(setup, [helper])`) is no longer mistaken for the setup and its `setState` calls stay unattributed.
+- Arrow function parameters are no longer collected as callback-body setter references (ex: the `setState` in `useMemo((setState) => ..., [])`), narrowing the collection to actual callback bodies (ex: `useMemo(() => setState, [])`).
+
+## [5.26.2] - 2026-10-12
+
+### Fixed
+
+- Ref-derived values that reach the `setState` argument through assignment statements (rather than the declaration initializer) are now recognized (ex: `let overflow = false; if (container) { overflow = container.scrollWidth > container.clientWidth; } setIsOverflow(overflow)`). Only writes that lexically precede the use and live in the use's own function or an ancestor count — a write inside a nested callback (ex: an event listener defined in the setup) has not run when the setup executes and stays reported.
+- Parameters of a helper invoked from the effect setup are now treated as ref-derived when the call-site argument is ref-derived, regardless of the parameter name (ex: `updateEdges(ref.current)` where `updateEdges = (el) => { setAtTop(el.scrollTop === 0); }`). The mapping is per call site and matched by parameter definition, so the same helper called with a plain argument (ex: `updateEdges(document.body)`) stays reported.
+- A `.current` read rooted at a function parameter is now recognized as a ref read (ex: `setReferenceElement(anchor?.current)` where `anchor` is a `RefObject` prop) — previously only parameters named `ref` or ending in `Ref` were recognized.
+
+## [5.24.9] - 2026-10-08
+
+### Fixed
+
+- Optional chaining in a `setState` argument (ex: `setData(ref.current?.value)`, `setWidth(el?.offsetWidth ?? 0)` where `el` is ref-derived) no longer defeats the ref-value exemption; the `ChainExpression` wrapper is now unwrapped during ref-source detection.
+
+## [5.24.6] - 2026-10-06
+
+### Fixed
+
+- Object-pattern destructuring of the `useState` tuple is now resolved by numeric key: a name bound at key 0 (ex: `const { 0: value } = useState()`) is no longer mistaken for the setter, while key 1 (ex: `const { 1: setData } = useState()`) is still recognized.
+
 ## [5.24.0] - 2026-10-04
 
 ### Fixed

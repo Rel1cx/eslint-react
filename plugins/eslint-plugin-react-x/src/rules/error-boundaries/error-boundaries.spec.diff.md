@@ -6,7 +6,8 @@
 - **SPEC**: `error-boundaries.spec.md` (React Compiler `ValidateNoJSXInTryStatement`)
 - **Implementation commit**: `cdad818d0c2e5d5006769950cdeca71717c52950`
 - **React commit**: `7c6ac13e19fef500b7f669a16bbd01ecc95965ca`
-- **Last verified**: `2026-09-30`
+- **Last verified**: `2026-10-12`
+- **Recent implementation changes**: `c02e9cd8dda91049391e733f2bb13f4367cddc99` added `Traverse.hasParent` and `Traverse.hasEnclosingTryBlock` shortcuts; this is a behavior-preserving API addition and does not affect the reported limitations.
 - **React package**: `compiler/packages/babel-plugin-react-compiler`
 - **Implementation sources/tests**:
   - `error-boundaries.ts`
@@ -29,7 +30,7 @@
 
 **Fixture.** React's `invalid-jsx-in-try-with-catch.js` assigns `<div />` to a variable inside a try body. This is an explicit compiler error case; it is not the return-value shape inspected by the IMPL.
 
-**Inference.** The IMPL's JSX candidate set is narrower than the pass's instruction-level JSX scan. The IMPL also adds `tryCatchWithUse`, which has no counterpart in this React pass.
+**Inference.** The IMPL's JSX candidate set is narrower than the pass's instruction-level JSX scan. The IMPL also adds `try-catch-with-use`, which has no counterpart in this React pass.
 
 ## 2. Try ancestry, catch, and finally
 
@@ -63,5 +64,5 @@ The IMPL's remaining `Traverse.findParent` use checks whether a matched `use()` 
 
 ## 4. Message mapping
 
-- `tryCatchWithJsx` corresponds in intent to the pass diagnostic, “Avoid constructing JSX within try/catch,” though the exact text differs.
-- `tryCatchWithUse` is IMPL-only and advises using an Error Boundary around `use()` rather than try/catch.
+- `try-catch-with-jsx` corresponds in intent to the pass diagnostic, “Avoid constructing JSX within try/catch,” though the exact text differs.
+- `try-catch-with-use` is IMPL-only and advises using an Error Boundary around `use()` rather than try/catch.

@@ -1,9 +1,8 @@
 import { createRule } from "@/utils/create-rule";
-import { removeJsxAttribute } from "@/utils/remove-jsx-attribute";
+import { removeJSXAttribute } from "@/utils/remove-jsx-attribute";
 import { Check } from "@eslint-react/ast";
-import * as core from "@eslint-react/core";
-import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
-import { findAttribute } from "@eslint-react/jsx";
+import { type RuleContext, type RuleFeature, type RuleListener, getText } from "@eslint-react/eslint";
+import { findAttribute, findCreateElementProp, hasMeaningfulChildren, parseCreateElementCall } from "@eslint-react/jsx";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { RuleFix, RuleFixer } from "@typescript-eslint/utils/ts-eslint";
 
@@ -15,7 +14,7 @@ export const RULE_FEATURES = [
 
 export type MessageID =
   | "default"
-  | "move-children-to-content";
+  | "suggest";
 
 export default createRule<[], MessageID>({
   meta: {
@@ -27,7 +26,7 @@ export default createRule<[], MessageID>({
     hasSuggestions: true,
     messages: {
       default: "Do not pass 'children' as props.",
-      "move-children-to-content": "Move 'children' to element content.",
+      suggest: "Move 'children' to element content.",
     },
     schema: [],
   },
@@ -38,8 +37,16 @@ export default createRule<[], MessageID>({
 export function create(context: RuleContext<MessageID, []>): RuleListener {
   return {
     CallExpression(node) {
-      const prop = core.getCreateElementProp(context, node, "children");
-      if (prop == null) return;
+      const call = parseCreateElementCall(context, node);
+      if (call == null) {
+        return;
+      }
+
+      const prop = findCreateElementProp(context, call, "children");
+      // `createElement(type, props, ...children)` already has conflicting children content; that case belongs to 'no-children-prop-with-children'
+      if (prop == null || call.childrenArguments.length > 0) {
+        return;
+      }
 
       context.report({
         messageId: "default",
@@ -47,21 +54,19 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
       });
     },
     JSXElement(node) {
-      const prop = findAttribute(context, node, "children");
-      if (prop == null) return;
-
-      // Spread attributes cannot be converted to element content safely,
-      // so report without a suggestion
-      if (prop.type !== AST.JSXAttribute) {
-        context.report({ messageId: "default", node: prop });
+      const prop = findAttribute(node, "children");
+      // Nested children content already conflicts with the prop; that case belongs to 'no-children-prop-with-children'
+      if (prop == null || hasMeaningfulChildren(node)) {
         return;
       }
+
+      const hasFollowingSpread = node.openingElement.attributes.some((a) => a.type === AST.JSXSpreadAttribute && a.range[0] > prop.range[0]);
 
       // Turn the 'children' prop value into text usable as element content
       const childrenText = getChildrenText(context, prop);
 
-      // Cannot extract a meaningful children value – report without suggestion
-      if (childrenText == null) {
+      // Report without a suggestion when the value cannot be moved safely
+      if (childrenText == null || hasFollowingSpread) {
         context.report({ messageId: "default", node: prop });
         return;
       }
@@ -72,7 +77,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
         suggest: [
           {
             fix: buildFix(context, node, prop, childrenText),
-            messageId: "move-children-to-content",
+            messageId: "suggest",
           },
         ],
       });
@@ -89,10 +94,10 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
 function getChildrenText(context: RuleContext, attribute: TSESTree.JSXAttribute): string | null {
   const { value } = attribute;
   if (value?.type === AST.Literal) {
-    return escapeJsxText(String(value.value));
+    return escapeJSXText(String(value.value));
   }
   if (value?.type === AST.JSXExpressionContainer && value.expression.type !== AST.JSXEmptyExpression) {
-    const exprText = context.sourceCode.getText(value.expression);
+    const exprText = getText(context, value.expression);
     return Check.isJSXElementOrFragment(value.expression) ? exprText : `{${exprText}}`;
   }
   return null;
@@ -103,7 +108,7 @@ function getChildrenText(context: RuleContext, attribute: TSESTree.JSXAttribute)
  * @param text The raw string value
  * @returns The escaped text safe for insertion as JSX content
  */
-function escapeJsxText(text: string): string {
+function escapeJSXText(text: string): string {
   return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -122,24 +127,21 @@ function escapeJsxText(text: string): string {
  */
 function buildFix(context: RuleContext, node: TSESTree.JSXElement, prop: TSESTree.JSXAttribute, childrenText: string): (fixer: RuleFixer) => RuleFix[] {
   return (fixer) => {
-    const sourceCode = context.sourceCode;
     const { openingElement } = node;
-    const removePropFix = removeJsxAttribute(context, fixer, prop);
+    const removePropFix = removeJSXAttribute(context, fixer, prop);
 
     if (openingElement.selfClosing) {
-      const tagName = sourceCode.getText(openingElement.name);
+      const tagName = getText(context, openingElement.name);
 
       // Locate the self-closing marker `/>` inside the opening element
-      const elementText = sourceCode.getText(openingElement);
+      const elementText = getText(context, openingElement);
       const selfCloseOffset = elementText.lastIndexOf("/>");
       const selfCloseStart = openingElement.range[0] + selfCloseOffset;
 
-      // Also consume any whitespace that sits between the last
-      // remaining token and the `/>` marker so we don't leave a
-      // trailing space before `>`.
+      // Also consume any whitespace that sits between the last remaining token and the `/>` marker so we don't leave a trailing space before `>`.
       let wsStart = selfCloseStart;
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      while (wsStart > prop.range[1] && /\s/.test(sourceCode.text[wsStart - 1]!)) {
+      while (wsStart > prop.range[1] && /\s/.test(context.sourceCode.text[wsStart - 1]!)) {
         wsStart--;
       }
 
@@ -149,8 +151,7 @@ function buildFix(context: RuleContext, node: TSESTree.JSXElement, prop: TSESTre
       ];
     }
 
-    // Non-self-closing: remove prop and append children before the
-    // closing tag (after any existing children content).
+    // Non-self-closing: remove prop and append children before the closing tag (after any remaining children content).
     if (node.closingElement == null) return [removePropFix];
     return [
       removePropFix,

@@ -1,11 +1,11 @@
 // Ported from https://github.com/jsx-eslint/eslint-plugin-react/blob/master/lib/rules/no-unknown-property.js
 import { createRule } from "@/utils/create-rule";
-import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
+import { type RuleContext, type RuleFeature, type RuleListener, getText } from "@eslint-react/eslint";
+import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import {
   getAttributeTagsMap,
   getStandardName,
   getTagName,
-  getText,
   has,
   hasUpperCaseCharacter,
   isValidAriaAttribute,
@@ -32,22 +32,34 @@ export type MessageID =
   | "unknown-prop"
   | "unknown-prop-with-standard-name";
 
-interface Options {
-  ignore?: string[];
-  requireDataLowercase?: boolean;
-}
+type Options = readonly [
+  {
+    ignore?: readonly string[];
+    requireDataLowercase?: boolean;
+  }?,
+];
 
 // ------------------------------------------------------------------------------
-// Default Options
+// Schema
 // ------------------------------------------------------------------------------
 
-const DEFAULTS: {
-  ignore: string[];
-  requireDataLowercase: boolean;
-} = {
-  ignore: [],
-  requireDataLowercase: false,
-};
+const schema: [JSONSchema4] = [{
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ignore: {
+      type: "array",
+      description: "Property names to ignore.",
+      items: {
+        type: "string",
+      },
+    },
+    requireDataLowercase: {
+      type: "boolean",
+      description: "Require lowercase names for data-* attributes.",
+    },
+  },
+}];
 
 // ------------------------------------------------------------------------------
 // Rule Definition & Implementation
@@ -61,53 +73,34 @@ const messages = {
   "unknown-prop-with-standard-name": "Unknown property '{{name}}' found, use '{{standardName}}' instead",
 };
 
-export default createRule<Options[], MessageID>({
+export default createRule<Options, MessageID>({
   meta: {
     type: "problem",
-    defaultOptions: [DEFAULTS],
+    defaultOptions: [{}],
     docs: {
       description: "Disallows unknown 'DOM' properties.",
     },
     fixable: "code",
     messages,
-    schema: [{
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        ignore: {
-          type: "array",
-          description: "Property names to ignore.",
-          items: {
-            type: "string",
-          },
-        },
-        requireDataLowercase: {
-          type: "boolean",
-          description: "Require lowercase names for data-* attributes.",
-        },
-      },
-    }],
+    schema,
   },
   name: RULE_NAME,
   create,
 });
 
-export function create(context: RuleContext<MessageID, Options[]>): RuleListener {
-  function getIgnoreConfig(): string[] {
-    return context.options[0]?.ignore ?? DEFAULTS.ignore;
-  }
+export function create(context: RuleContext<MessageID, Options>): RuleListener {
+  const options = context.options[0] ?? {};
+  const ignore = options.ignore ?? [];
+  const requireDataLowercase = options.requireDataLowercase ?? false;
 
-  function getRequireDataLowercase(): boolean {
-    return context.options[0]?.requireDataLowercase ?? DEFAULTS.requireDataLowercase;
-  }
+  let attributeTagsMap: ReturnType<typeof getAttributeTagsMap> | null = null;
 
   return {
     JSXAttribute(node) {
-      const ignoreNames = getIgnoreConfig();
       const actualName = getText(context, node.name);
 
       // Skip checking if the attribute name is in the ignore list
-      if (ignoreNames.includes(actualName)) {
+      if (ignore.includes(actualName)) {
         return;
       }
 
@@ -120,7 +113,7 @@ export function create(context: RuleContext<MessageID, Options[]>): RuleListener
 
       // Handle data-* attributes
       if (isValidDataAttribute(name)) {
-        if (getRequireDataLowercase() && hasUpperCaseCharacter(name)) {
+        if (requireDataLowercase && hasUpperCaseCharacter(name)) {
           context.report({
             data: {
               name: actualName,
@@ -134,20 +127,27 @@ export function create(context: RuleContext<MessageID, Options[]>): RuleListener
       }
 
       // Handle ARIA attributes
-      if (isValidAriaAttribute(name)) return;
+      if (isValidAriaAttribute(name)) {
+        return;
+      }
 
       const tagName = getTagName(node);
 
       // Special case for fbt/fbs nodes
-      if (tagName === "fbt" || tagName === "fbs") return;
+      if (tagName === "fbt" || tagName === "fbs") {
+        return;
+      }
 
       // Only validate HTML/DOM elements, not React components
-      if (!isValidHTMLTagInJSX(node)) return;
+      if (!isValidHTMLTagInJSX(node)) {
+        return;
+      }
 
       // Check if attribute is allowed only on specific tags
-      const attributeTagsMap = getAttributeTagsMap(context);
-      const allowedTags = has(attributeTagsMap, name)
-        ? attributeTagsMap[name]
+      // Resolve lazily so invalid version settings do not fail rule creation.
+      const tagsMap = attributeTagsMap ??= getAttributeTagsMap(context);
+      const allowedTags = has(tagsMap, name)
+        ? tagsMap[name]
         : null;
 
       if (tagName != null && allowedTags != null) {
@@ -169,35 +169,32 @@ export function create(context: RuleContext<MessageID, Options[]>): RuleListener
       // Check if the attribute name is similar to a standard property name
       const standardName = getStandardName(name, context);
 
-      const hasStandardNameButIsNotUsed = standardName != null && standardName !== name;
-      const usesStandardName = standardName != null && standardName === name;
-      if (usesStandardName) {
-        // Attribute name is correct, nothing to do
-        return;
-      }
-
-      if (hasStandardNameButIsNotUsed) {
-        // Suggest the correct standard name
+      if (standardName == null) {
         context.report({
           data: {
             name: actualName,
-            standardName,
           },
-          fix(fixer) {
-            return fixer.replaceText(node.name, standardName);
-          },
-          messageId: "unknown-prop-with-standard-name",
+          messageId: "unknown-prop",
           node,
         });
         return;
       }
 
-      // Report unknown attribute
+      // Attribute name is correct, nothing to do
+      if (standardName === name) {
+        return;
+      }
+
+      // Suggest the correct standard name
       context.report({
         data: {
           name: actualName,
+          standardName,
         },
-        messageId: "unknown-prop",
+        fix(fixer) {
+          return fixer.replaceText(node.name, standardName);
+        },
+        messageId: "unknown-prop-with-standard-name",
         node,
       });
     },

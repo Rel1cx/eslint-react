@@ -16,18 +16,18 @@ type.
 **Example** (Typing a variadic function)
 
 ```ts
-import type { Function } from "effect";
+import type { FunctionN } from "@local/eff";
 
-const sum: Function.FunctionN<[number, number], number> = (a, b) => a + b;
+const sum: FunctionN<[number, number], number> = (a, b) => a + b;
 sum(2, 3); // => 5
 ```
 
 ## Type Parameters
 
-| Type Parameter                             |
-| ------------------------------------------ |
-| `A` _extends_ `ReadonlyArray`\<`unknown`\> |
-| `B`                                        |
+| Type Parameter                                                           |
+| ------------------------------------------------------------------------ |
+| <a id="type-parameter-a"></a> `A` _extends_ `ReadonlyArray`\<`unknown`\> |
+| <a id="type-parameter-b"></a> `B`                                        |
 
 ## Parameters
 

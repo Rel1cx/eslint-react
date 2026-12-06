@@ -12,7 +12,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>Children</div>;",
             },
           ],
@@ -26,7 +26,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{someVariable}</div>;`,
             },
           ],
@@ -40,7 +40,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div><div /></div>;`,
             },
           ],
@@ -54,7 +54,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{[<div />, <div />]}</div>;`,
             },
           ],
@@ -68,7 +68,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<MyComponent>Children</MyComponent>",
             },
           ],
@@ -82,7 +82,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<Foo.Bar>Children</Foo.Bar>;",
             },
           ],
@@ -96,7 +96,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{condition ? <A /> : <B />}</div>;`,
             },
           ],
@@ -110,7 +110,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{show && <span />}</div>;`,
             },
           ],
@@ -124,7 +124,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{getChildren()}</div>;`,
             },
           ],
@@ -138,7 +138,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{42}</div>;`,
             },
           ],
@@ -152,7 +152,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>{`hello world`}</div>;",
             },
           ],
@@ -166,7 +166,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div><><span /><span /></></div>;`,
             },
           ],
@@ -180,14 +180,14 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div><>fragment</></div>;`,
             },
           ],
         },
       ],
     },
-    // 'children' alongside other props or existing content
+    // 'children' alongside other props
     {
       code: '<div children="Children" className="x" />;',
       errors: [
@@ -195,7 +195,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: '<div className="x">Children</div>;',
             },
           ],
@@ -209,7 +209,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: '<MyComponent className="class-name">Children</MyComponent>;',
             },
           ],
@@ -223,7 +223,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<MyComponent {...props}>Children</MyComponent>;",
             },
           ],
@@ -243,7 +243,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`
                 <MyComponent
                   id="test"
@@ -254,42 +254,49 @@ ruleTester.run(RULE_NAME, rule, {
         },
       ],
     },
+    // Empty expression containers (comment-only or bare) do not conflict with the 'children' prop, so the prop is still reported with a suggestion
     {
-      code: '<div children="Children">Children</div>;',
+      code: tsx`<div children="x">{/* comment */}</div>;`,
       errors: [
         {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
-              output: "<div>ChildrenChildren</div>;",
+              messageId: "suggest",
+              output: tsx`<div>{/* comment */}x</div>;`,
             },
           ],
         },
       ],
     },
     {
-      code: tsx`<div children={<span />}>existing</div>;`,
+      code: '<div children="x">{}</div>;',
       errors: [
         {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
-              output: tsx`<div>existing<span /></div>;`,
+              messageId: "suggest",
+              output: "<div>{}x</div>;",
             },
           ],
         },
       ],
     },
-    // 'children' passed via spread (reported without suggestion)
+    // createElement props with a statically resolvable computed key
     {
-      code: '<div {...{ children: "Children" }} />;',
+      code: 'const propName = "children"; React.createElement("div", { [propName]: "Children" });',
       errors: [{ messageId: "default" }],
     },
+    // Statically evaluable computed keys are matched beyond identifiers
     {
-      code: 'const props = { children: "Children" }; <div {...props} />;',
+      code: 'React.createElement("div", { ["chi" + "ldren"]: "Children" });',
       errors: [{ messageId: "default" }],
+    },
+    // A following spread may override `children`, so no suggestion is offered
+    {
+      code: '<div children="Children" {...props} />;',
+      errors: [{ messageId: "default", suggestions: [] }],
     },
     // JSX edge cases
     {
@@ -307,7 +314,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div></div>;",
             },
           ],
@@ -321,7 +328,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div> </div>;",
             },
           ],
@@ -335,7 +342,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{""}</div>;`,
             },
           ],
@@ -349,7 +356,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>Children</div>;",
             },
           ],
@@ -363,7 +370,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{"&nbsp;"}</div>;`,
             },
           ],
@@ -377,7 +384,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>&lt;span&gt;</div>;",
             },
           ],
@@ -391,7 +398,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>&#123;expr&#125;</div>;",
             },
           ],
@@ -405,7 +412,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>A &amp; B</div>;",
             },
           ],
@@ -419,7 +426,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{null}</div>;`,
             },
           ],
@@ -433,7 +440,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{undefined}</div>;`,
             },
           ],
@@ -447,7 +454,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{true}</div>;`,
             },
           ],
@@ -461,7 +468,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{false}</div>;`,
             },
           ],
@@ -475,7 +482,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{0}</div>;`,
             },
           ],
@@ -489,7 +496,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div>{{ a: 1 }}</div>;`,
             },
           ],
@@ -503,7 +510,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<my:div>Children</my:div>;",
             },
           ],
@@ -517,7 +524,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: tsx`<div><span /></div>;`,
             },
           ],
@@ -531,7 +538,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "move-children-to-content",
+              messageId: "suggest",
               output: "<div>Children</div>;",
             },
           ],
@@ -563,10 +570,6 @@ ruleTester.run(RULE_NAME, rule, {
       code: 'React.createElement("div", { children: React.createElement("span") });',
       errors: [{ messageId: "default" }],
     },
-    {
-      code: 'React.createElement("div", { children: "Children" }, "extra");',
-      errors: [{ messageId: "default" }],
-    },
     // createElement edge cases
     {
       code: 'React.createElement("div", { children: "Children" } as Props);',
@@ -574,6 +577,10 @@ ruleTester.run(RULE_NAME, rule, {
     },
     {
       code: 'React.createElement("div", { ...props, children: "Children" });',
+      errors: [{ messageId: "default" }],
+    },
+    {
+      code: 'React.createElement("div", { children: "Children", ...props });',
       errors: [{ messageId: "default" }],
     },
     {
@@ -623,13 +630,24 @@ ruleTester.run(RULE_NAME, rule, {
     'React.createElement("div", null, "Children");',
     'React.createElement("div", { className: "x" }, "Children");',
     'createElement("div", null, "Children");',
+    // 'children' prop alongside nested content conflicts, handled by 'no-children-prop-with-children'
+    '<div children="Children">Children</div>;',
+    tsx`<div children={<span />}>existing</div>;`,
+    'React.createElement("div", { children: "Children" }, "extra");',
     // edge cases
     'React.createElement("div", getProps());',
     'React.createElement("div");',
-    'const propName = "children"; React.createElement("div", { [propName]: "Children" });',
+    // createElement with a non-static computed identifier key
+    'function render(propName: string) { return React.createElement("div", { [propName]: "Children" }); }',
+    // A computed key that statically resolves to a non-string is not a match
+    'React.createElement("div", { [0]: "Children" });',
+    // Spread props are not resolved
     '<div {...{ className: "x" }} />;',
     'const props = { className: "x" }; <div {...props} />;',
     'import { props } from "props"; <div {...props} />;',
+    '<div {...{ children: "Children" }} />;',
+    'const props = { children: "Children" }; <div {...props} />;',
+    'React.createElement("div", { ...{ children: "Children" } });',
     "<xml:svg></xml:svg>;",
     '<div x:children="Children" />;',
   ],

@@ -16,20 +16,20 @@ in the opposite order.
 **Example** (Flipping curried arguments)
 
 ```ts
-import { Function } from "effect";
+import { flip } from "@local/eff";
 
 const f = (a: number) => (b: string) => a - b.length;
 
-Function.flip(f)("aaa")(2); // => -1
+flip(f)("aaa")(2); // => -1
 ```
 
 ## Type Parameters
 
-| Type Parameter            |
-| ------------------------- |
-| `A` _extends_ `unknown`[] |
-| `B` _extends_ `unknown`[] |
-| `C`                       |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-a"></a> `A` _extends_ `unknown`[] |
+| <a id="type-parameter-b"></a> `B` _extends_ `unknown`[] |
+| <a id="type-parameter-c"></a> `C`                       |
 
 ## Parameters
 

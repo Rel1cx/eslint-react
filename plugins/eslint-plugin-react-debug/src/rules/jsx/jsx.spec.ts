@@ -1,10 +1,8 @@
-import { stringify } from "@/utils/stringify";
-import { createRuleTesterForJsxEmit } from "@local/testkit";
+import { createRuleTesterForTsconfig } from "@local/testkit";
 import tsx from "dedent";
-import ts from "typescript";
 import rule, { RULE_NAME } from "./jsx";
 
-const ruleTester = createRuleTesterForJsxEmit(ts.JsxEmit.ReactJSX);
+const ruleTester = createRuleTesterForTsconfig("react-jsx");
 
 ruleTester.run(RULE_NAME, rule, {
   invalid: [
@@ -16,7 +14,7 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [
         {
           data: {
-            json: stringify({
+            json: JSON.stringify({
               kind: "element",
               type: "div",
               jsx: "react-jsx",
@@ -39,7 +37,7 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [
         {
           data: {
-            json: stringify({
+            json: JSON.stringify({
               kind: "element",
               type: "div",
               jsx: "react",
@@ -65,7 +63,7 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [
         {
           data: {
-            json: stringify({
+            json: JSON.stringify({
               kind: "element",
               type: "div",
               jsx: "react",

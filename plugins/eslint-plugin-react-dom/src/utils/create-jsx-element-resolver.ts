@@ -1,5 +1,5 @@
 import type { RuleContext } from "@eslint-react/eslint";
-import { getAttributeStaticValue, getElementFullType } from "@eslint-react/jsx";
+import { getAttributeStaticValueByName, getElementFullType } from "@eslint-react/jsx";
 import { getSettingsFromContext } from "@eslint-react/shared";
 import { isString } from "@local/eff";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
@@ -17,7 +17,7 @@ import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
  * @param context The ESLint rule context
  * @returns An object with a resolve method to determine the element type
  */
-export function createJsxElementResolver(context: RuleContext) {
+export function createJSXElementResolver(context: RuleContext) {
   const { polymorphicPropName } = getSettingsFromContext(context);
   return {
     /**
@@ -47,10 +47,9 @@ export function createJsxElementResolver(context: RuleContext) {
       }
 
       // Try to get the value of the polymorphic prop (ex: 'as' or 'component')
-      const polyPropValue = getAttributeStaticValue(context, node, polymorphicPropName);
+      const polyPropValue = getAttributeStaticValueByName(context, node, polymorphicPropName);
 
-      // If we have a string value, use it as the DOM element type; tag names are
-      // case-insensitive in HTML, so normalize to lowercase for comparison
+      // If we have a string value, use it as the DOM element type; tag names are case-insensitive in HTML, so normalize to lowercase for comparison
       if (isString(polyPropValue)) {
         return {
           ...result,

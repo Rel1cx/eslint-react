@@ -3,23 +3,30 @@
 # Function: isEmptyStringExpression()
 
 ```ts
-function isEmptyStringExpression(node: JSXChild): boolean;
+function isEmptyStringExpression(node: Node | null | undefined): boolean;
 ```
 
-Check if the node is an empty string expression (`{""}`).
+Check if the node is an empty string literal expression (`{""}`, `{''}`).
 
-React's reconciler and SSR renderer explicitly skip empty strings, producing no
-DOM node, so such expressions are treated as non-rendered children, same as
-whitespace padding.
+Node-shape check, not an evaluation: TS wrappers (`{"" as string}`, `{""!}`,
+`{"" satisfies string}`), template literals (` {`} `, ` {`${''}`} ``), and
+calls (`{String("")}`) do not match even though their runtime value is `""`;
+only `value === ""` matches, so `{0}`, `{false}`, and `{NaN}` do not. A comment
+attached to the literal does not affect the result.
 
 ## Parameters
 
-| Parameter | Type       | Description                  |
-| --------- | ---------- | ---------------------------- |
-| `node`    | `JSXChild` | The JSX child node to check. |
+| Parameter | Type                            | Description        |
+| --------- | ------------------------------- | ------------------ |
+| `node`    | `Node` \| `null` \| `undefined` | The node to check. |
 
 ## Returns
 
 `boolean`
 
-`true` if the node is a `{""}` expression container.
+`true` if the node holds a bare empty string literal.
+
+## Remarks
+
+A content predicate, not a type guard: `false` does not mean the node is not
+a `JSXExpressionContainer`.

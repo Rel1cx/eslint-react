@@ -3,6 +3,7 @@ import { type RuleContext, type RuleFeature, type RuleListener, merge } from "@e
 import { getSettingsFromContext } from "@eslint-react/shared";
 import { createFactCollector } from "./collect";
 import { inferViolations } from "./effects";
+import { isComponentOrHookLikeFunction } from "./helpers";
 
 export const RULE_NAME = "set-state-in-render";
 
@@ -29,12 +30,13 @@ export default createRule<[], MessageID>({
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
   const { additionalStateHooks } = getSettingsFromContext(context);
-  const facts = createFactCollector(additionalStateHooks);
+  const { facts, visitor } = createFactCollector(additionalStateHooks, (node) => isComponentOrHookLikeFunction(context, node));
   return merge(
-    facts.visitor,
+    visitor,
     {
+      // Defer inference until the whole file has been traversed so that all call and early-return facts are complete
       "Program:exit"() {
-        for (const violation of inferViolations(context, facts.facts)) {
+        for (const violation of inferViolations(context, facts)) {
           context.report({
             data: { name: violation.name },
             messageId: "default",

@@ -1,6 +1,6 @@
 ---
 title: use-memo
-description: Validates that 'useMemo' is called with a callback that returns a value.
+description: "Validates 'useMemo' usage: the result must be used and the callback must take no parameters, not be async or a generator, not reassign outer variables, and return a value."
 ---
 
 **Full Name in [`eslint-plugin-react-x`](https://npmx.dev/package/eslint-plugin-react-x/v/latest)**
@@ -26,6 +26,8 @@ react-x/use-memo
 `strict-type-checked`
 
 ## Rule Details
+
+The React Compiler automatically memoizes values and functions, reducing the need to write `useMemo` by hand. However, existing `useMemo` callbacks must still follow React's requirements (e.g. purity), and this rule validates their correctness.
 
 This rule ensures that `useMemo()` callbacks follow React's requirements. It checks for several common mistakes:
 
@@ -251,4 +253,4 @@ function Component({ theme }) {
 
 - [React Docs: `useMemo`](https://react.dev/reference/react/useMemo)
 - [React Docs: `use-memo` Lint Rule](https://react.dev/reference/eslint-plugin-react-hooks/lints/use-memo)
-- [React Compiler: `validateUseMemo`](https://github.com/facebook/react/tree/main/compiler/packages/babel-plugin-react-compiler/docs/passes/40-validateUseMemo.md)
+- [React Compiler: `validateUseMemo`](https://github.com/react/react/tree/main/compiler/packages/babel-plugin-react-compiler/docs/passes/40-validateUseMemo.md)

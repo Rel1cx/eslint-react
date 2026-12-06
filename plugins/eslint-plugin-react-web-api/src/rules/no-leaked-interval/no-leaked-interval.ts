@@ -1,10 +1,10 @@
 import { createRule } from "@/utils/create-rule";
-import { Extract, Traverse } from "@eslint-react/ast";
+import { Check, Extract, Traverse } from "@eslint-react/ast";
 import { isUseEffectCleanupCallback, isUseEffectSetupCallback } from "@eslint-react/core";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
 import { isAssignmentTargetEqual, resolveEnclosingAssignmentTarget } from "@eslint-react/var";
 import { or } from "@local/eff";
-import { type TSESTree } from "@typescript-eslint/types";
+import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { P, isMatching, match } from "ts-pattern";
 
 // #region Rule Metadata
@@ -14,8 +14,8 @@ export const RULE_NAME = "no-leaked-interval";
 export const RULE_FEATURES = [] as const satisfies RuleFeature[];
 
 export type MessageID =
-  | "expected-clear-interval-in-cleanup"
-  | "expected-interval-id";
+  | "expected-interval-id"
+  | "expected-clear-interval-in-cleanup";
 
 // #endregion
 
@@ -25,6 +25,7 @@ type TimerMethodKind = "setInterval" | "clearInterval";
 type CallKind = TimerMethodKind | "other";
 
 interface TimerEntry {
+  effectKind: string;
   node: TSESTree.CallExpression;
   timerId: TSESTree.Node;
 }
@@ -43,6 +44,15 @@ function getCallKind(node: TSESTree.CallExpression): CallKind {
   return "other";
 }
 
+// The name of the effect hook whose callback contains the node (ex: "useEffect", "useLayoutEffect")
+function getEffectKind(fn: TSESTree.Node): string {
+  const call = Traverse.findParent(Extract.unwrap(fn), (n) => !Check.isTypeOrChainExpression(n));
+  if (call?.type !== AST.CallExpression) {
+    return "useEffect";
+  }
+  return Extract.getCalleeName(call) ?? "useEffect";
+}
+
 // #endregion
 
 // #region Rule Implementation
@@ -54,8 +64,8 @@ export default createRule<[], MessageID>({
       description: "Enforces that every 'setInterval' in a component or custom hook has a corresponding 'clearInterval'.",
     },
     messages: {
-      "expected-clear-interval-in-cleanup": "A 'setInterval' created in '{{ kind }}' must be cleared with 'clearInterval' in the cleanup function.",
       "expected-interval-id": "A 'setInterval' must be assigned to a variable for proper cleanup.",
+      "expected-clear-interval-in-cleanup": "A 'setInterval' created in '{{ kind }}' must be cleared with 'clearInterval' in the cleanup function.",
     },
     schema: [],
   },
@@ -90,6 +100,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
             return;
           }
           sEntries.push({
+            effectKind: getEffectKind(fn),
             node,
             timerId: intervalIdNode,
           });
@@ -100,6 +111,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
             return;
           }
           cEntries.push({
+            effectKind: getEffectKind(fn),
             node,
             timerId: intervalIdNode,
           });
@@ -113,7 +125,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
         }
         context.report({
           data: {
-            kind: "useEffect",
+            kind: sEntry.effectKind,
           },
           messageId: "expected-clear-interval-in-cleanup",
           node: sEntry.node,

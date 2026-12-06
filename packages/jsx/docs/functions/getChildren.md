@@ -6,15 +6,24 @@
 function getChildren(element: TSESTreeJSXElementLike): JSXChild[];
 ```
 
-Get the meaningful children of a JSX element or fragment.
+Get the children of a JSX element or fragment after removing padding
+whitespace (see [isPaddingWhitespace](isPaddingWhitespace.md)), empty expression containers,
+and empty string literals.
 
-Mirrors Babel's `buildChildren` helper:
+Same-line whitespace is kept (it can render a text node); this is a syntactic
+filter, not a rendering guarantee (`{null}`/`{false}` are kept). Compared with
+[getMeaningfulChildren](getMeaningfulChildren.md):
 
-1. Iterate over `element.children`.
-2. Skip `JSXText` nodes that clean to nothing (padding whitespace).
-3. Skip `JSXExpressionContainer` nodes whose expression is empty.
-4. Skip empty string expressions (`{""}`), which produce no DOM node.
-5. Collect everything else.
+| Input                   | `getChildren`             | `getMeaningfulChildren` |
+| ----------------------- | ------------------------- | ----------------------- |
+| `" "`, `"\t"`           | kept                      | excluded                |
+| `\r  \r` (CR-only)      | excluded                  | excluded                |
+| `&#10;`, `&#13;`        | excluded (Babel cleaning) | kept (raw text)         |
+| `&#32;`, `&nbsp;`       | kept                      | kept                    |
+| `{null}`, `{false}`     | kept                      | kept                    |
+| `{}`, `{/* comment */}` | excluded                  | excluded                |
+| `{""}`                  | excluded                  | excluded                |
+| `{"" as string}`        | kept                      | kept                    |
 
 ## Parameters
 
@@ -26,4 +35,4 @@ Mirrors Babel's `buildChildren` helper:
 
 `JSXChild`[]
 
-The children nodes that contribute to rendered output.
+The children that remain after removing padding artifacts.

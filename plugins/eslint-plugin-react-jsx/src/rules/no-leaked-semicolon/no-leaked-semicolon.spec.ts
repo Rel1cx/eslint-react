@@ -20,7 +20,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -52,7 +52,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -84,7 +84,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -116,7 +116,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -146,7 +146,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => (
                   <div>
@@ -176,7 +176,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -210,7 +210,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -244,7 +244,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -268,7 +268,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: "<div><span />  \n</div>",
             },
           ],
@@ -284,7 +284,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`<div><span />	
 </div>`,
             },
@@ -292,7 +292,7 @@ ruleTester.run(RULE_NAME, rule, {
         },
       ],
     },
-    // CRLF after semicolon
+    // LF after semicolon
     {
       code: tsx`<div><span />;
 </div>`,
@@ -301,9 +301,24 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`<div><span />
 </div>`,
+            },
+          ],
+        },
+      ],
+    },
+    // CRLF after semicolon
+    {
+      code: "<div><span />;\r\n</div>",
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: "<div><span />\r\n</div>",
             },
           ],
         },
@@ -325,7 +340,7 @@ ruleTester.run(RULE_NAME, rule, {
           messageId: "default",
           suggestions: [
             {
-              messageId: "remove-semicolon",
+              messageId: "suggest",
               output: tsx`
                 const Component = () => {
                   return (
@@ -335,6 +350,80 @@ ruleTester.run(RULE_NAME, rule, {
                   );
                 }
               `,
+            },
+          ],
+        },
+      ],
+    },
+    // Semicolon after a JSX child and directly before the closing tag
+    {
+      code: "<div><div />;</div>",
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: "<div><div /></div>",
+            },
+          ],
+        },
+      ],
+    },
+    // Semicolon after an expression container and directly before the closing tag
+    {
+      code: "<div>{x};</div>",
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: "<div>{x}</div>",
+            },
+          ],
+        },
+      ],
+    },
+    // Semicolon after a conditional expression container leaks when the condition is falsy
+    {
+      code: "<div>{cond && <span />};</div>",
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: "<div>{cond && <span />}</div>",
+            },
+          ],
+        },
+      ],
+    },
+    // An empty expression container renders nothing; the semicolon still leaks
+    {
+      code: "<div>{};</div>",
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: "<div>{}</div>",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      code: "<div>{/* c */};</div>",
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: "<div>{/* c */}</div>",
             },
           ],
         },
@@ -425,8 +514,6 @@ ruleTester.run(RULE_NAME, rule, {
     `,
     // Not leaked: semicolon without following newline
     "<div>;<span /></div>",
-    // Not reported: semicolon directly before the closing tag on the same line (a following newline is required)
-    "<div><div />;</div>",
     // Not leaked: whitespace before semicolon+newline
     tsx`
       const Component = () => {
@@ -451,5 +538,9 @@ ruleTester.run(RULE_NAME, rule, {
     "<div><span>;</span></div>",
     // Not leaked: attribute value
     "<div attr='a;b' />",
+    // Not leaked: text with content beyond semicolons after an expression container
+    "<div>{x}; text</div>",
+    // Out of scope: a semicolon between two expression containers is not adjacent to the closing tag
+    "<div>{x};{y}</div>",
   ],
 });

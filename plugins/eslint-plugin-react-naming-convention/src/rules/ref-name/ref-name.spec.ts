@@ -46,6 +46,30 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [{ messageId: "invalid-ref-name" }],
     },
     {
+      name: "Custom ref hook via additionalRefHooks with invalid name",
+      code: tsx`
+        const box = useMyRef(null);
+      `,
+      errors: [{ messageId: "invalid-ref-name" }],
+      settings: {
+        "react-x": {
+          additionalRefHooks: "/^(useMyRef|useCustomRef)$/u",
+        },
+      },
+    },
+    {
+      name: "Custom ref hook via bare additionalRefHooks string with invalid name",
+      code: tsx`
+        const box = useMyRef(null);
+      `,
+      errors: [{ messageId: "invalid-ref-name" }],
+      settings: {
+        "react-x": {
+          additionalRefHooks: "useMyRef",
+        },
+      },
+    },
+    {
       name: "Name with all-caps 'REF' suffix",
       code: tsx`
         import { useRef } from "react";
@@ -93,6 +117,15 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "invalid-ref-name" }],
     },
+    // Contrast with the computed-member-key valid cases: a plain variable assignment is a naming target, so a name without the 'Ref' suffix is reported
+    {
+      name: "Plain variable assignment without member access is still checked",
+      code: tsx`
+        import { useRef } from "react";
+        const x = useRef(null);
+      `,
+      errors: [{ messageId: "invalid-ref-name" }],
+    },
     // Other assignment targets
     {
       name: "Member expression assignment with invalid ref name",
@@ -118,10 +151,18 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [{ messageId: "invalid-ref-name" }],
     },
     {
-      name: "Variable initialized with an object literal containing useRef",
+      name: "Object literal property with invalid ref name key",
       code: tsx`
         import { useRef } from "react";
-        const refs = { myRef: useRef(0) };
+        const refs = { value: useRef(0) };
+      `,
+      errors: [{ messageId: "invalid-ref-name" }],
+    },
+    {
+      name: "Object literal property key takes precedence over the valid outer variable",
+      code: tsx`
+        import { useRef } from "react";
+        const myRef = { current: useRef(null) };
       `,
       errors: [{ messageId: "invalid-ref-name" }],
     },
@@ -143,12 +184,12 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [{ messageId: "invalid-ref-name" }],
     },
     {
-      name: "Computed member expression assignment with invalid ref name",
+      name: "Computed member expression assignment with string-literal key with invalid ref name",
       code: tsx`
-        refs[value] = useRef(null);
+        import { useRef } from "react";
+        refs["value"] = useRef(null);
       `,
       errors: [{ messageId: "invalid-ref-name" }],
-      output: null,
     },
     // Indirect useRef calls
     {
@@ -184,28 +225,20 @@ ruleTester.run(RULE_NAME, rule, {
       output: null,
     },
     {
-      name: "Type-casted useRef result with member access and invalid ref name",
-      code: tsx`
-        const value = (useRef(null) as { current: null }).current;
-      `,
-      errors: [{ messageId: "invalid-ref-name" }],
-      output: null,
-    },
-    {
-      name: "Arrow function returning useRef with invalid ref name",
-      code: tsx`
-        const value = () => useRef(null);
-      `,
-      errors: [{ messageId: "invalid-ref-name" }],
-      output: null,
-    },
-    {
       name: "Optional useRef call with invalid ref name",
       code: tsx`
         const value = useRef?.(null);
       `,
       errors: [{ messageId: "invalid-ref-name" }],
       output: null,
+    },
+    {
+      name: "Sequence expression with the ref as the last value",
+      code: tsx`
+        import { useRef } from "react";
+        const value = (foo(), useRef(null));
+      `,
+      errors: [{ messageId: "invalid-ref-name" }],
     },
   ],
   valid: [
@@ -287,12 +320,6 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     {
-      name: "Variable with valid ref name initialized with an object literal containing useRef",
-      code: tsx`
-        const valuesRef = { value: useRef(null) };
-      `,
-    },
-    {
       name: "Assignment after declaration with valid ref name",
       code: tsx`
         import { useRef } from "react";
@@ -321,6 +348,28 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     // Code not subject to the rule
+    {
+      name: "Computed member key using the useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = obj[useRef(null)];
+      `,
+    },
+    {
+      name: "Computed member key using the non-null-asserted useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = obj[useRef(null)!];
+      `,
+    },
+    // The TS `as` wrapper is unwrapped before the member-expression check, so a computed member key is still not treated as a naming assignment
+    {
+      name: "Computed member key using the type-casted useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = obj[useRef(null) as any];
+      `,
+    },
     {
       name: "Unassigned useRef call",
       code: tsx`
@@ -352,6 +401,41 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         import { useRef } from "react";
         const value = useRef(null).current.value;
+      `,
+    },
+    {
+      name: "Type-casted member access on the useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = (useRef(null) as { current: null }).current;
+      `,
+    },
+    {
+      name: "Non-null-asserted member access on the useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = useRef(null)!.current;
+      `,
+    },
+    {
+      name: "Stacked type wrappers before member access on the useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = (useRef(null) as { current: null } | null)!.current;
+      `,
+    },
+    {
+      name: "Optional-chained member access on the useRef result",
+      code: tsx`
+        import { useRef } from "react";
+        const value = useRef(null)?.current;
+      `,
+    },
+    {
+      name: "Type-cast without member access is still checked against the variable name",
+      code: tsx`
+        import { useRef } from "react";
+        const inputRef = useRef(null) as { current: null };
       `,
     },
     {
@@ -389,6 +473,33 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     {
+      name: "Arrow function with expression body returning useRef",
+      code: tsx`
+        const value = () => useRef(null);
+      `,
+    },
+    {
+      name: "Exported custom hook with expression body returning useRef",
+      code: tsx`
+        import { useRef } from "react";
+        export const useAnchor = () => useRef<HTMLDivElement>(null);
+      `,
+    },
+    {
+      name: "useRef call returned from an IIFE",
+      code: tsx`
+        import { useRef } from "react";
+        const value = (() => useRef(null))();
+      `,
+    },
+    {
+      name: "useRef call in a JSX attribute value",
+      code: tsx`
+        import { useRef } from "react";
+        const el = <div ref={useRef(null)} />;
+      `,
+    },
+    {
       name: "Call of a function that is not useRef",
       code: tsx`
         const notARef = someOtherFunction();
@@ -414,9 +525,16 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     {
-      name: "Computed member expression assignment with non-ref name",
+      name: "Computed member expression assignment with unresolvable key variable",
       code: tsx`
-        refs["value"] = useRef(null);
+        refs[value] = useRef(null);
+      `,
+    },
+    {
+      name: "Object literal property with valid ref name key",
+      code: tsx`
+        import { useRef } from "react";
+        const refs = { myRef: useRef(0) };
       `,
     },
     {
@@ -424,6 +542,77 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         refs[valueRef] = useRef(null);
       `,
+    },
+    {
+      name: "Destructuring default value does not report",
+      code: tsx`
+        import { useRef } from "react";
+        const { value = useRef(null) } = refs;
+      `,
+    },
+    // Containers and derived values do not transfer the ref to a name
+    {
+      name: "Array literal containing useRef",
+      code: tsx`
+        import { useRef } from "react";
+        const refs = [useRef(null)];
+      `,
+    },
+    {
+      name: "Object literal property with unresolvable computed key",
+      code: tsx`
+        import { useRef } from "react";
+        const refs = { [key]: useRef(null) };
+      `,
+    },
+    {
+      name: "useRef call result invoked as a callee",
+      code: tsx`
+        import { useRef } from "react";
+        const value = useRef(null)();
+      `,
+    },
+    {
+      name: "useRef call in a binary expression",
+      code: tsx`
+        import { useRef } from "react";
+        const n = useRef(0) + 1;
+      `,
+    },
+    {
+      name: "useRef call as a computed member key",
+      code: tsx`
+        import { useRef } from "react";
+        const value = obj[useRef(null)];
+      `,
+    },
+    {
+      name: "Custom ref hook via additionalRefHooks with valid name",
+      code: tsx`
+        const boxRef = useMyRef(null);
+      `,
+      settings: {
+        "react-x": {
+          additionalRefHooks: "/^(useMyRef|useCustomRef)$/u",
+        },
+      },
+    },
+    {
+      name: "Custom ref hook is ignored when additionalRefHooks does not match",
+      code: tsx`
+        const box = useMyRef(null);
+      `,
+    },
+    {
+      name: "Bare alternation string is treated as exact equality and never matches",
+      code: tsx`
+        const box = useMyRef(null);
+      `,
+      settings: {
+        "react-x": {
+          additionalRefHooks: "(useMyRef|useCustomRef)",
+        },
+      },
     },
   ],
 });

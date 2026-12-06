@@ -1,11 +1,7 @@
 ---
 title: purity
-description: Validates that components and hooks are pure by checking that they do not call known-impure functions during render.
+description: Validates that components and hooks are pure by checking that they do not call known-impure functions or construct known-impure objects during render.
 ---
-
-<Callout type="warn">
-  This rule is experimental and may contain false positives or negatives that have not yet been fully audited. Review each report carefully before applying fixes.
-</Callout>
 
 **Full Name in [`eslint-plugin-react-x`](https://npmx.dev/package/eslint-plugin-react-x/v/latest)**
 
@@ -36,7 +32,7 @@ React components must be pure functions — given the same props, they should al
 In general, any API that returns a different value for the same inputs violates this rule. Usual examples include:
 
 - `Math.random()`
-- `Date.now()` / `new Date()`
+- `Date.now()` / `new Date()` / `Date()`
 - `crypto.randomUUID()` / `crypto.getRandomValues()`
 - `performance.now()`
 

@@ -5,6 +5,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
-    exclude: ["**/node_modules/**", ".*/**"],
+    isolate: false,
+    exclude: ["**/node_modules/**", ".nx/**", ".zed/**", ".github/**"],
   },
 });

@@ -1,7 +1,5 @@
-import tsx from "dedent";
-
 import { ruleTester } from "@local/testkit";
-import { createJsxElementResolver } from "./create-jsx-element-resolver";
+import { createJSXElementResolver } from "./create-jsx-element-resolver";
 import { createRule } from "./create-rule";
 
 const RULE_NAME = "jsx-element-resolver-test";
@@ -24,7 +22,7 @@ const testRule = createRule<[], "default">({
   },
   name: RULE_NAME,
   create(context) {
-    const resolver = createJsxElementResolver(context);
+    const resolver = createJSXElementResolver(context);
     return {
       JSXElement(node) {
         context.report({
@@ -59,6 +57,25 @@ ruleTester.run(RULE_NAME, testRule, {
     {
       code: '<div as="span" />;',
       errors: [{ data: { data: resolved("div", "div") }, messageId: "default" }],
+    },
+    // Spread props are not resolved: the polymorphic prop must be a direct attribute
+    {
+      code: '<Box {...{ as: "iframe" }} />;',
+      errors: [{ data: { data: resolved("Box", "Box") }, messageId: "default" }],
+    },
+    {
+      code: 'const props = { as: "button" }; <Box {...props} />;',
+      errors: [{ data: { data: resolved("Box", "Box") }, messageId: "default" }],
+    },
+    // A direct polymorphic prop takes precedence even when a spread is placed after it
+    {
+      code: '<Box as="div" {...{ as: "iframe" }} />;',
+      errors: [{ data: { data: resolved("div", "Box") }, messageId: "default" }],
+    },
+    // ... and when it is placed after the spread
+    {
+      code: '<Box {...{ as: "iframe" }} as="div" />;',
+      errors: [{ data: { data: resolved("div", "Box") }, messageId: "default" }],
     },
     // Member expression without a polymorphic prop keeps its full name
     {
@@ -114,29 +131,6 @@ ruleTester.run(RULE_NAME, testRule, {
     {
       code: '<Box as={condition ? "a" : "div"} />;',
       errors: [{ data: { data: resolved("Box", "Box") }, messageId: "default" }],
-    },
-    // Polymorphic prop in an inline spread object
-    {
-      code: '<Box {...{ as: "iframe" }} />;',
-      errors: [{ data: { data: resolved("iframe", "Box") }, messageId: "default" }],
-    },
-    // Polymorphic prop in a spread variable
-    {
-      code: tsx`
-        const props = { as: "button" };
-        <Box {...props} />;
-      `,
-      errors: [{ data: { data: resolved("button", "Box") }, messageId: "default" }],
-    },
-    // Later props win: spread after an explicit attribute
-    {
-      code: '<Box as="div" {...{ as: "iframe" }} />;',
-      errors: [{ data: { data: resolved("iframe", "Box") }, messageId: "default" }],
-    },
-    // Later props win: explicit attribute after a spread
-    {
-      code: '<Box {...{ as: "iframe" }} as="div" />;',
-      errors: [{ data: { data: resolved("div", "Box") }, messageId: "default" }],
     },
     // Custom polymorphicPropName setting
     {

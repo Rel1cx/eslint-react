@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-react-jsx",
-  "version": "5.24.4",
+  "version": "5.30.8",
   "description": "ESLint React's ESLint plugin for React Flavored JSX rules.",
   "keywords": [
     "react",
@@ -48,18 +48,20 @@
     "@eslint-react/eslint": "workspace:*",
     "@eslint-react/jsx": "workspace:*",
     "@eslint-react/shared": "workspace:*",
-    "@typescript-eslint/types": "^8.71.0",
-    "@typescript-eslint/utils": "^8.71.0"
+    "@typescript-eslint/types": "^8.74.0",
+    "@typescript-eslint/utils": "^8.74.0"
   },
   "devDependencies": {
     "@local/configs": "workspace:*",
     "@local/eff": "workspace:*",
     "@local/testkit": "workspace:*",
-    "@types/react": "^19.3.0",
+    "@tsconfig/node20": "^20.1.11",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "dedent": "^1.7.2",
-    "eslint": "^10.12.0",
-    "tsdown": "^0.23.0",
+    "eslint": "^10.16.0",
+    "tsdown": "^0.23.7",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
@@ -72,7 +74,7 @@
     }
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=20.19.0"
   },
   "inlinedDependencies": {
     "@local/eff": "workspace:*"

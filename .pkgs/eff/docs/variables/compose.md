@@ -19,12 +19,12 @@ Use to compose exactly two unary functions into a reusable unary function.
 **Example** (Composing two functions)
 
 ```ts
-import { Function } from "effect";
+import { compose } from "@local/eff";
 
 const increment = (n: number) => n + 1;
 const square = (n: number) => n * n;
 
-Function.compose(increment, square)(2); // => 9
+compose(increment, square)(2); // => 9
 ```
 
 ## Call Signature
@@ -43,20 +43,20 @@ Use to compose exactly two unary functions into a reusable unary function.
 **Example** (Composing two functions)
 
 ```ts
-import { Function } from "effect";
+import { compose } from "@local/eff";
 
 const increment = (n: number) => n + 1;
 const square = (n: number) => n * n;
 
-Function.compose(increment, square)(2); // => 9
+compose(increment, square)(2); // => 9
 ```
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `B`            |
-| `C`            |
+| Type Parameter                          |
+| --------------------------------------- |
+| <a id="type-parameter-__typeb"></a> `B` |
+| <a id="type-parameter-__typec"></a> `C` |
 
 ### Parameters
 
@@ -93,21 +93,21 @@ Use to compose exactly two unary functions into a reusable unary function.
 **Example** (Composing two functions)
 
 ```ts
-import { Function } from "effect";
+import { compose } from "@local/eff";
 
 const increment = (n: number) => n + 1;
 const square = (n: number) => n * n;
 
-Function.compose(increment, square)(2); // => 9
+compose(increment, square)(2); // => 9
 ```
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `A`            |
-| `B`            |
-| `C`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typea"></a> `A`   |
+| <a id="type-parameter-__typeb-1"></a> `B` |
+| <a id="type-parameter-__typec-1"></a> `C` |
 
 ### Parameters
 

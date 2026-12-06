@@ -104,10 +104,10 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [{ messageId: "invalid-id-name" }],
     },
     {
-      name: "Variable initialized with an object literal containing useId",
+      name: "Object literal property with invalid id name key",
       code: tsx`
         import { useId } from "react";
-        const ids = { myId: useId() };
+        const ids = { value: useId() };
       `,
       errors: [{ messageId: "invalid-id-name" }],
     },
@@ -129,12 +129,12 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [{ messageId: "invalid-id-name" }],
     },
     {
-      name: "Computed member expression assignment with invalid id name",
+      name: "Computed member expression assignment with string-literal key with invalid id name",
       code: tsx`
-        ctxs[value] = useId();
+        import { useId } from "react";
+        ctxs["value"] = useId();
       `,
       errors: [{ messageId: "invalid-id-name", type: AST.MemberExpression }],
-      output: null,
     },
     // Indirect useId calls
     {
@@ -163,21 +163,30 @@ ruleTester.run(RULE_NAME, rule, {
       output: null,
     },
     {
-      name: "Arrow function returning useId with invalid id name",
-      code: tsx`
-        import { useId } from "react";
-        const valueFactory = () => useId();
-      `,
-      errors: [{ messageId: "invalid-id-name", type: AST.Identifier }],
-      output: null,
-    },
-    {
       name: "Type-casted useId call with invalid id name",
       code: tsx`
         const value = (useId as () => string)();
       `,
       errors: [{ messageId: "invalid-id-name", type: AST.Identifier }],
       output: null,
+    },
+    {
+      name: "Sequence expression with the id as the last value",
+      code: tsx`
+        import { useId } from "react";
+        const value = (foo(), useId());
+      `,
+      errors: [{ messageId: "invalid-id-name" }],
+    },
+    {
+      name: "Awaited useId call with invalid id name",
+      code: tsx`
+        import { useId } from "react";
+        async function load() {
+          const value = await useId();
+        }
+      `,
+      errors: [{ messageId: "invalid-id-name" }],
     },
   ],
   valid: [
@@ -252,13 +261,6 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     {
-      name: "Variable with valid id name initialized with an object literal containing useId",
-      code: tsx`
-        import { useId } from "react";
-        const containerId = { value: useId() };
-      `,
-    },
-    {
       name: "Assignment after declaration with valid id name",
       code: tsx`
         import { useId } from "react";
@@ -312,6 +314,41 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     {
+      name: "useId call returned from an arrow function with expression body",
+      code: tsx`
+        import { useId } from "react";
+        const valueFactory = () => useId();
+      `,
+    },
+    {
+      name: "Exported custom hook with expression body returning useId",
+      code: tsx`
+        import { useId } from "react";
+        export const useFieldLabel = () => useId();
+      `,
+    },
+    {
+      name: "useId call returned from an IIFE",
+      code: tsx`
+        import { useId } from "react";
+        const value = (() => useId())();
+      `,
+    },
+    {
+      name: "useId call in a JSX attribute value",
+      code: tsx`
+        import { useId } from "react";
+        const el = <input id={useId()} />;
+      `,
+    },
+    {
+      name: "Computed object literal key using useId",
+      code: tsx`
+        import { useId } from "react";
+        const obj = { [useId()]: 1 };
+      `,
+    },
+    {
       name: "Array destructured useId result",
       code: tsx`
         import { useId } from "react";
@@ -351,9 +388,75 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     {
-      name: "Computed member expression assignment with non-id name",
+      name: "Computed member expression assignment with unresolvable key variable",
       code: tsx`
-        ctxs["value"] = useId();
+        ctxs[value] = useId();
+      `,
+    },
+    {
+      name: "Object literal property with valid id name key",
+      code: tsx`
+        import { useId } from "react";
+        const ids = { myId: useId() };
+      `,
+    },
+    {
+      name: "Valid property key takes precedence over the invalid outer variable",
+      code: tsx`
+        import { useId } from "react";
+        const container = { myId: useId() };
+      `,
+    },
+    {
+      name: "Destructuring default value does not report",
+      code: tsx`
+        import { useId } from "react";
+        const { value = useId() } = ids;
+      `,
+    },
+    // Containers and derived values do not transfer the id to a name
+    {
+      name: "Array literal containing useId",
+      code: tsx`
+        import { useId } from "react";
+        const ids = [useId()];
+      `,
+    },
+    {
+      name: "Object literal property with unresolvable computed key",
+      code: tsx`
+        import { useId } from "react";
+        const ids = { [key]: useId() };
+      `,
+    },
+    {
+      name: "Template literal embedding useId",
+      code: tsx`
+        import { useId } from "react";
+        const label = \`id-\${useId()}\`;
+      `,
+    },
+    {
+      name: "Member access on the useId result",
+      code: tsx`
+        import { useId } from "react";
+        const length = useId().length;
+      `,
+    },
+    {
+      name: "Sequence expression where useId is not the last value",
+      code: tsx`
+        import { useId } from "react";
+        const value = (useId(), foo());
+      `,
+    },
+    {
+      name: "useId call yielded from a generator",
+      code: tsx`
+        import { useId } from "react";
+        function* gen() {
+          const value = yield useId();
+        }
       `,
     },
   ],

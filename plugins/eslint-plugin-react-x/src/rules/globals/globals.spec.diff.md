@@ -4,16 +4,16 @@
 
 - **IMPL**: `globals.ts` + `collect.ts` + `effects.ts` + `origins.ts` + `helpers.ts` (ESLint rule)
 - **SPEC**: `globals.spec.md` (React Compiler `InferMutationAliasingEffects`)
-- **Implementation commit**: `cdad818d0c2e5d5006769950cdeca71717c52950`
+- **Implementation commit**: `7649b8a761385105b964f6d408e672eda2050b3d`
 - **React commit**: `7c6ac13e19fef500b7f669a16bbd01ecc95965ca`
-- **Last verified**: `2026-09-30`
+- **Last verified**: `2026-10-12`
 - **React package**: `compiler/packages/babel-plugin-react-compiler`
 - **Implementation sources/tests**:
-  - `globals.ts`
-  - `collect.ts`
-  - `effects.ts`
-  - `origins.ts`
-  - `helpers.ts`
+  - `globals.ts` (rule orchestration and reporting)
+  - `collect.ts` (AST fact collection for writes, mutating calls, and direct call edges)
+  - `effects.ts` (global-mutation inference, call-graph construction, reachable-effect collection)
+  - `origins.ts` (global/module binding classification, stable `const` alias resolution, function-node resolution)
+  - `helpers.ts` (mutating array method set)
   - `globals.spec.ts`
 - **React sources/fixtures**:
   - `src/Inference/InferMutationAliasingEffects.ts`
@@ -107,11 +107,11 @@ A nested function that is only stored, returned, passed to a Hook, passed to an 
 
 The SPEC uses one globals diagnostic category. The IMPL keeps three surface-specific messages:
 
-| IMPL message ID             | Use                                                      |
-| --------------------------- | -------------------------------------------------------- |
-| `mutatingGlobal`            | direct assignment/update of a global binding             |
-| `mutatingGlobalProperty`    | assignment/update/delete of a property on a global value |
-| `mutatingGlobalArrayMethod` | known mutating array method on a global value            |
+| IMPL message ID                | Use                                                      |
+| ------------------------------ | -------------------------------------------------------- |
+| `mutating-global`              | direct assignment/update of a global binding             |
+| `mutating-global-property`     | assignment/update/delete of a property on a global value |
+| `mutating-global-array-method` | known mutating array method on a global value            |
 
 Diagnostics are reported at the original mutation site, including when the effect reaches render through helper calls.
 

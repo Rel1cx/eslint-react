@@ -13,8 +13,8 @@ export const RULE_FEATURES = [
 
 export type MessageID =
   | "mutating-global"
-  | "mutating-global-array-method"
-  | "mutating-global-property";
+  | "mutating-global-property"
+  | "mutating-global-array-method";
 
 export default createRule<[], MessageID>({
   meta: {
@@ -24,8 +24,8 @@ export default createRule<[], MessageID>({
     },
     messages: {
       "mutating-global": "Do not mutate '{{name}}' during render. Global variables exist outside React's control and make rendering impure.",
-      "mutating-global-array-method": "Do not call '{{method}}()' on '{{name}}' during render. Mutating global arrays during render makes rendering impure.",
       "mutating-global-property": "Do not mutate '{{name}}' during render. Modifying global objects during render makes rendering impure.",
+      "mutating-global-array-method": "Do not call '{{method}}()' on '{{name}}' during render. Mutating global arrays during render makes rendering impure.",
     },
     schema: [],
   },
@@ -44,22 +44,18 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
     facts.visitor,
     {
       "Program:exit"(program) {
-        const renderFunctions = [
-          ...comps.api.getAllComponents(program),
-          ...hooks.api.getAllHooks(program),
-        ].map(({ node }) => node);
-
+        const funcs = [...comps.api.getAllComponents(program), ...hooks.api.getAllHooks(program)].map(({ node }) => node);
         const directEffects = inferGlobalMutations(context, facts.facts);
         const callGraph = inferCallGraph(context, facts.facts.callEdges);
 
-        for (const effect of collectReachableEffects(renderFunctions, directEffects, callGraph)) {
+        for (const effect of collectReachableEffects(funcs, directEffects, callGraph)) {
           const data = effect.method == null ? { name: effect.name } : { name: effect.name, method: effect.method };
           context.report({
             data,
             messageId: match<GlobalMutationEffect, MessageID>(effect)
               .with({ kind: "global" }, () => "mutating-global")
-              .with({ kind: "method" }, () => "mutating-global-array-method")
-              .with({ kind: "property" }, () => "mutating-global-property")
+              .with({ kind: "global-property" }, () => "mutating-global-property")
+              .with({ kind: "global-array-method" }, () => "mutating-global-array-method")
               .exhaustive(),
             node: effect.node,
           });

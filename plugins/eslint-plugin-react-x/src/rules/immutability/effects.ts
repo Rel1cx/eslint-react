@@ -5,8 +5,8 @@ import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { findVariable } from "@typescript-eslint/utils/ast-utils";
 import type { Scope } from "@typescript-eslint/utils/ts-eslint";
 import type { MutationFact } from "./collect";
-import { isInitializedFromMutableHook, isRefLikeChain, isRefLikeName, resolveVariableOrigin } from "./helpers";
-import { classifyFrozenOrigin } from "./origins";
+import { isRefLikeName } from "./helpers";
+import { classifyFrozenOrigin, isInitializedFromMutableHook, isRefLikeChain, resolveVariableOrigin } from "./origins";
 
 export type MutationEffect = {
   name: string;
@@ -53,9 +53,10 @@ export function inferMutableFunctions(context: RuleContext, mutations: readonly 
     if (isGlobalOrModuleVariable(origin)) continue;
 
     const declaration = origin.identifiers.at(0) ?? null;
+    const declarationFn = declaration == null ? null : Traverse.findParent(declaration, Check.isFunction);
     let current: TSESTreeFunction | null = mutation.enclosingFunction;
     while (current != null) {
-      if (declaration != null && Traverse.findParent(declaration, Check.isFunction) === current) break;
+      if (declarationFn === current) break;
       if (!mutableFunctions.has(current)) {
         mutableFunctions.set(current, { name: origin.name, node: mutation.node });
       }
@@ -82,7 +83,7 @@ export function inferDirectMutations(context: RuleContext, mutations: readonly M
     if (isRefMutation(context, mutation)) continue;
     const variable = findVariable(context.sourceCode.getScope(mutation.root), mutation.root);
     if (variable == null) continue;
-    const origin = classifyFrozenOrigin(context, variable, components);
+    const origin = classifyFrozenOrigin(context, variable, components, mutation.kind === "binding" ? "binding" : "alias");
     if (origin == null) continue;
     if (mutation.kind === "binding") {
       // Rebinding a frozen binding (`props.x` destructured to `x`, then `x = ...`)
@@ -126,8 +127,7 @@ export function inferDirectMutations(context: RuleContext, mutations: readonly M
         break;
       }
       case "shallow-copy": {
-        // A shallow copy's own top-level slots are new; only mutations reaching
-        // a nested value (which is still shared with the original) are reported.
+        // A shallow copy's own top-level slots are new; only mutations reaching a nested value (which is still shared with the original) are reported.
         if (getMutatedObject(mutation).type !== AST.MemberExpression) continue;
         directMutations.push({
           name: origin.name,

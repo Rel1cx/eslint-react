@@ -4,16 +4,16 @@
 
 - **IMPL**: `immutability.ts` + `collect.ts` + `effects.ts` + `origins.ts` + `helpers.ts` (ESLint AST rule)
 - **SPEC**: `immutability.spec.md` (React Compiler `ValidateNoFreezingKnownMutableFunctions`)
-- **Implementation commit**: `cdad818d0c2e5d5006769950cdeca71717c52950`
+- **Implementation commit**: `e7654667e1026fafe4cc7fd8ff8e50b0b3d8e043`
 - **React commit**: `7c6ac13e19fef500b7f669a16bbd01ecc95965ca`
-- **Last verified**: `2026-10-06`
+- **Last verified**: `2026-10-12`
 - **React package**: `compiler/packages/babel-plugin-react-compiler`
 - **Implementation sources/tests**:
-  - `immutability.ts`
-  - `collect.ts`
-  - `effects.ts`
-  - `helpers.ts`
-  - `origins.ts`
+  - `immutability.ts` (rule orchestration and reporting)
+  - `collect.ts` (AST fact collection for mutations and freeze sinks)
+  - `effects.ts` (mutable-function inference, direct-mutation inference, mutable-hook exemption)
+  - `origins.ts` (variable origin resolution, frozen-origin classification, ref-like chain detection, function-node resolution)
+  - `helpers.ts` (constants and naming heuristics)
   - `immutability.spec.ts`
 - **React sources/fixtures**:
   - `src/Validation/ValidateNoFreezingKnownMutableFunctions.ts`
@@ -86,7 +86,7 @@ The mutable-function map stores one representative mutation per function. In the
 
 Important precision differences:
 
-- **No type-driven method effects**: matching method names are treated as mutating regardless of receiver type, so a custom `obj.push()` is a false positive. A name- and initializer-provenance-based exception treats every write through a value — mutating-method call, member assignment, update, and deletion — as non-mutating when the receiver originates from `useHistory()`, `useNavigate()`, `useNavigation()`, `useRouter()` (the `KNOWN_MUTATING_HOOKS` set), or a hook matching the `additionalMutableHooks` setting; variable-declarator aliases are followed. Reassignment of the binding itself remains a mutation. Hook recognition is textual rather than import-aware, so same-named custom hooks can cause false negatives, and the exception covers every binding declared from such a call, including sibling elements of a destructuring pattern. Mutators absent from `KNOWN_MUTATING_METHODS` are missed.
+- **No type-driven method effects**: matching method names are treated as mutating regardless of receiver type, so a custom `obj.push()` is a false positive. A name- and initializer-provenance-based exception treats every write through a value — mutating-method call, member assignment, update, and deletion — as non-mutating when the receiver originates from `useHistory()`, `useNavigate()`, `useNavigation()`, `useRouter()`, `useWorld()` (the `KNOWN_MUTATING_HOOKS` set), or a hook matching the `additionalMutableHooks` setting; variable-declarator aliases are followed. Reassignment of the binding itself remains a mutation. Hook recognition is textual rather than import-aware, so same-named custom hooks can cause false negatives, and the exception covers every binding declared from such a call, including sibling elements of a destructuring pattern. Mutators absent from `KNOWN_MUTATING_METHODS` are missed.
 - **Initializer-only mutation-target alias propagation**: identifier aliases declared with an initializer are traced to their origin, including aliases created inside the callback. Assignment aliases (`let alias; alias = cache`), destructuring, member storage, and subsequent writes to an initialized alias are not modeled.
 - **No call-effect propagation**: a wrapper such as `() => fn()` is not marked mutable merely because `fn` is known-mutable. The SPEC can represent this through inferred transitive effects.
 - **Conditional over-approximation**: the IMPL has no equivalent of conditional aliasing effects, so any recognized mutation syntax is considered definite even when control-flow conditional.
@@ -165,8 +165,8 @@ The SPEC emits one compiler diagnostic per frozen usage, with:
 
 The IMPL emits two independent ESLint reports per sink:
 
-- `default` at the sink expression;
-- `mutates` at the representative mutation expression.
+- `indirect-mutation` at the sink expression;
+- `mutation-site` at the representative mutation expression.
 
 Identical sink expression nodes are deduplicated, so the same sink node never produces duplicate usage reports.
 
@@ -176,11 +176,11 @@ This preserves both locations but changes problem counts and grouping. If the sa
 
 Since 2026-09, the IMPL includes a second detection layer (`inferDirectMutations` in `effects.ts`, with origin classification in `origins.ts`) that has no counterpart in `ValidateNoFreezingKnownMutableFunctions`. It was added for <https://github.com/Rel1cx/eslint-react/issues/1941> to cover mutation shapes the compiler pass deliberately leaves to other validations:
 
-- **Direct mutation of props/state**: a member assignment, destructuring assignment target (`({ a: props.x } = value)`), `for...in`/`for...of` loop target without a declaration, update, deletion, or mutating method call is reported at the mutation site (messageId `direct`) when the mutated root identifier resolves — through the same identifier-initializer alias tracing used for mutation targets — to a component's first parameter (props, including destructured bindings) or to element 0 of a `useState`-like/`useReducer` array-pattern destructuring. Plain rebinding of such a frozen binding (`x = v`, `x++`, `for (x of ...)`) is reported as well; rebinding an iterator or shallow-copy binding stays allowed, since it discards no shared value. This applies regardless of whether the mutation sits inside a function that reaches a freeze sink; mutation nodes already reported through a sink are not reported twice.
+- **Direct mutation of props/state**: a member assignment, destructuring assignment target (`({ a: props.x } = value)`), `for...in`/`for...of` loop target without a declaration, update, deletion, or mutating method call is reported at the mutation site (messageId `direct-mutation`) when the mutated root identifier resolves — through the same identifier-initializer alias tracing used for mutation targets — to a component's first parameter (props, including destructured bindings) or to element 0 of a `useState`-like/`useReducer` array-pattern destructuring. Plain rebinding of such a frozen binding (`x = v`, `x++`, `for (x of ...)`) is reported as well; rebinding an iterator or shallow-copy binding stays allowed, since it discards no shared value. Since <https://github.com/Rel1cx/eslint-react/issues/1995>, rebinding classification folds identifier-initializer aliases only through destructured bindings (`const { error } = props`): rebinding a plain alias (`let current = error; current = ...`, including `for`/`while` loop forms) discards only the local alias and stays allowed, matching upstream `react-hooks/immutability`, while member writes through an alias (`current.message = ...`) keep folding to the frozen origin. This applies regardless of whether the mutation sits inside a function that reaches a freeze sink; mutation nodes already reported through a sink are not reported twice.
 - **Shallow copies**: a variable initialized by an object/array literal that spreads a props/state value (`const copy = { ...state }`, `const copy = [...state]`) is classified as a shallow copy. Mutations through it are only reported when the mutated object lies at least one member access below the copy's root (`copy[k].x = v`, `copy.x.push(1)`), because the copy's own top-level slots (`copy.x = v`, `copy.push(1)`) are new values. Spread arguments that are not plain identifiers are not traced.
 - **`for...of` iterator variables**: added for <https://github.com/Rel1cx/eslint-react/issues/1764>. A variable declared on the left side of a `for...of` statement (`for (const item of items)`), including bindings inside a destructured pattern, is bound to each element of the iterated collection, so when the right side resolves through its root identifier to a frozen origin (props, state, or a shallow copy of either), the iterator variable is treated as immutable. Member-expression collections (`for (const item of props.items)`) are traced to their root (`props`). Unlike a shallow copy's top-level slots, the iterator _is_ the shared element, so every member mutation through it is reported. Nested iterators classify recursively: `for (const sub of item.children)` is covered when `item` is itself a frozen iterator. `for...in` loops, right sides without a root identifier (`for (const x of getItems())`), and reassignment of the iterator binding (`item = ...`) are not covered.
 
-The upstream compiler has the same shallow-copy blind spot in its mutation validation (reported as <https://github.com/facebook/react/issues/37316>); this layer closes the gap locally rather than mirroring it.
+The upstream compiler has the same shallow-copy blind spot in its mutation validation (reported as <https://github.com/react/react/issues/37316>); this layer closes the gap locally rather than mirroring it.
 
 Known boundaries of this extension:
 
@@ -198,7 +198,7 @@ Known boundaries of this extension:
 - recursive function initializer aliases and nested lexical closures;
 - conditional mutations, module-scope exclusion, initializer mutation aliases, and first-mutation selection;
 - ref naming, aliased `useRef()` initializer behavior, and the `additionalRefHooks` shared setting;
-- external-store write exemptions for values initialized by `useHistory()`, `useNavigate()`, `useNavigation()`, `useRouter()`, or a hook matching `additionalMutableHooks`, including variable-declarator alias coverage and the destructuring-position boundary;
+- external-store write exemptions for values initialized by `useHistory()`, `useNavigate()`, `useNavigation()`, `useRouter()`, `useWorld()`, or a hook matching `additionalMutableHooks`, including variable-declarator alias coverage and the destructuring-position boundary;
 - unsupported assignment aliases, member/call wrappers, indirect calls, non-identifier roots, unresolved globals, and omitted sink shapes;
 - direct mutations of props (plain and destructured parameters), `useState`/`useReducer` state values, namespaced and settings-configured state hooks, identifier aliases of state, and nested mutations through object/array shallow copies, including the copy's own top-level writes, setter-index, shadowing, deep-copy, and non-component-parameter exclusions;
 - mutations on `for...of` iterator variables whose iterated collection is props, state, a declarator alias of either, a member expression rooted in either, or a shallow copy of either, including destructured iterator bindings, nested iterators (`for (const sub of item.children)`), and mutating method calls on the iterator, plus the `for...in`, root-identifier-less right side, iterator-binding reassignment, local collection, and non-component-parameter exclusions.

@@ -1,6 +1,5 @@
-import { createRuleTesterForJsxEmit, ruleTester } from "@local/testkit";
+import { createRuleTesterForTsconfig, ruleTester } from "@local/testkit";
 import tsx from "dedent";
-import { JsxEmit } from "typescript";
 import rule, { RULE_NAME } from "./no-key-after-spread";
 
 // Default ruleTester tests (auto-detect runtime from tsconfig)
@@ -53,6 +52,25 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         const App = (props) => {
           return <div key="1" {...props} key="2" />;
+        };
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    // Whitespace around '=' must still be detected by fast path
+    {
+      code: tsx`
+        const App = (props) => {
+          return <div {...props} key = {props.id}>1</div>;
+        };
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    // Newline before '=' must still be detected by fast path
+    {
+      code: tsx`
+        const App = (props) => {
+          return <div {...props} key
+          ={props.id}>1</div>;
         };
       `,
       errors: [{ messageId: "default" }],
@@ -120,9 +138,9 @@ ruleTester.run(RULE_NAME, rule, {
 });
 
 // Test with classic runtime (from tsconfig) - deoptimization should NOT apply
-const ruleTesterWithJsxClassicRuntime = createRuleTesterForJsxEmit(JsxEmit.React);
+const ruleTesterWithJSXClassicRuntime = createRuleTesterForTsconfig("react-classic");
 
-ruleTesterWithJsxClassicRuntime.run(`${RULE_NAME} (classic runtime)`, rule, {
+ruleTesterWithJSXClassicRuntime.run(`${RULE_NAME} (classic runtime)`, rule, {
   invalid: [
     // '@jsxRuntime automatic' pragma overrides the classic tsconfig setting
     {
@@ -150,9 +168,9 @@ ruleTesterWithJsxClassicRuntime.run(`${RULE_NAME} (classic runtime)`, rule, {
 });
 
 // Test with react-native runtime (from tsconfig) - classic-family emit, deoptimization should NOT apply
-const ruleTesterWithJsxReactNativeRuntime = createRuleTesterForJsxEmit(JsxEmit.ReactNative);
+const ruleTesterWithJSXReactNativeRuntime = createRuleTesterForTsconfig("react-native");
 
-ruleTesterWithJsxReactNativeRuntime.run(`${RULE_NAME} (react-native runtime)`, rule, {
+ruleTesterWithJSXReactNativeRuntime.run(`${RULE_NAME} (react-native runtime)`, rule, {
   invalid: [],
   valid: [
     tsx`
@@ -164,9 +182,9 @@ ruleTesterWithJsxReactNativeRuntime.run(`${RULE_NAME} (react-native runtime)`, r
 });
 
 // Test with automatic runtime (from tsconfig) - deoptimization SHOULD apply
-const ruleTesterWithJsxAutomaticRuntime = createRuleTesterForJsxEmit(JsxEmit.ReactJSX);
+const ruleTesterWithJSXAutomaticRuntime = createRuleTesterForTsconfig("react-jsx");
 
-ruleTesterWithJsxAutomaticRuntime.run(`${RULE_NAME} (automatic runtime)`, rule, {
+ruleTesterWithJSXAutomaticRuntime.run(`${RULE_NAME} (automatic runtime)`, rule, {
   invalid: [
     {
       code: tsx`
@@ -206,6 +224,34 @@ ruleTesterWithJsxAutomaticRuntime.run(`${RULE_NAME} (automatic runtime)`, rule, 
       code: tsx`
         const App = (props) => {
           return <Fragment {...props} key="test" />;
+        };
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    // Cross-compiler behavior: tsc emits inline object spreads through the JSX
+    // runtime, but Babel falls back to createElement when 'key' follows any
+    // spread. Keep reporting these forms so the rule remains correct for Babel.
+    {
+      code: tsx`
+        const App = () => {
+          return <div {...{ a: 1 }} key="k" />;
+        };
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    // A key inside the spread object does not exempt the trailing key attribute
+    {
+      code: tsx`
+        const App = () => {
+          return <div {...{ key: 1 }} key="k" />;
+        };
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    {
+      code: tsx`
+        const App = () => {
+          return <div {...{ [key]: value }} key="k" />;
         };
       `,
       errors: [{ messageId: "default" }],

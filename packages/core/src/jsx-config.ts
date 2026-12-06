@@ -8,7 +8,7 @@ import ts from "typescript";
  * Resolved JSX configuration derived from compiler options and / or pragma
  * annotations found in the source file.
  */
-export interface JsxConfig {
+export interface JSXConfig {
   /** The JSX emit mode. */
   jsx?: ts.JsxEmit;
   /** The JSX factory function (ex: `React.createElement`). */
@@ -27,12 +27,12 @@ export interface JsxConfig {
  * Weak‑map cache keyed by `sourceCode` so that the (potentially expensive)
  * pragma‑scanning pass runs at most once per file.
  */
-const annotationCache = new WeakMap<RuleContext["sourceCode"], JsxConfig>();
+const annotationCache = new WeakMap<RuleContext["sourceCode"], JSXConfig>();
 
 /**
  * Weak‑map cache for the fully‑merged config (compiler options + annotation).
  */
-const mergedCache = new WeakMap<RuleContext["sourceCode"], Required<JsxConfig>>();
+const mergedCache = new WeakMap<RuleContext["sourceCode"], Required<JSXConfig>>();
 
 // #endregion
 
@@ -46,9 +46,9 @@ const mergedCache = new WeakMap<RuleContext["sourceCode"], Required<JsxConfig>>(
  * available (e.g. when the file is parsed without type information).
  *
  * @param context The ESLint rule context.
- * @returns Fully‑populated `JsxConfig` derived from compiler options.
+ * @returns Fully‑populated `JSXConfig` derived from compiler options.
  */
-export function getJsxConfigFromCompilerOptions(context: RuleContext): Required<JsxConfig> {
+export function getJSXConfigFromCompilerOptions(context: RuleContext): Required<JSXConfig> {
   const options = context.sourceCode.parserServices?.program?.getCompilerOptions() ?? {};
   return {
     jsx: options.jsx ?? ts.JsxEmit.ReactJSX,
@@ -66,13 +66,13 @@ export function getJsxConfigFromCompilerOptions(context: RuleContext): Required<
  * repeated calls from different rules analysing the same file are free.
  *
  * @param context The ESLint rule context.
- * @returns Partial `JsxConfig` containing only the values found in pragmas.
+ * @returns Partial `JSXConfig` containing only the values found in pragmas.
  */
-export function getJsxConfigFromAnnotation(context: RuleContext): JsxConfig {
+export function getJSXConfigFromAnnotation(context: RuleContext): JSXConfig {
   const cached = annotationCache.get(context.sourceCode);
   if (cached != null) return cached;
 
-  const options: JsxConfig = {};
+  const options: JSXConfig = {};
 
   // Fast path – skip comment scanning when the file has no `@jsx` at all.
   if (!context.sourceCode.text.includes("@jsx")) {
@@ -83,18 +83,20 @@ export function getJsxConfigFromAnnotation(context: RuleContext): JsxConfig {
   // eslint-disable-next-line perfectionist/sort-variable-declarations
   let jsx, jsxFrag, jsxRuntime, jsxImportSource;
 
-  // Iterate in reverse so that the *last* pragma wins (mirrors tsc behaviour).
-  for (const comment of context.sourceCode.getAllComments().reverse()) {
+  // Per-pragma precedence mirrors tsc: the *first* `@jsx`/`@jsxFrag` applies, while the *last* `@jsxRuntime`/`@jsxImportSource` applies.
+  for (const comment of context.sourceCode.getAllComments()) {
     const value = comment.value;
     jsx ??= value.match(RE_ANNOTATION_JSX)?.[1];
     jsxFrag ??= value.match(RE_ANNOTATION_JSX_FRAG)?.[1];
-    jsxRuntime ??= value.match(RE_ANNOTATION_JSX_RUNTIME)?.[1];
-    jsxImportSource ??= value.match(RE_ANNOTATION_JSX_IMPORT_SOURCE)?.[1];
+    jsxRuntime = value.match(RE_ANNOTATION_JSX_RUNTIME)?.[1] ?? jsxRuntime;
+    jsxImportSource = value.match(RE_ANNOTATION_JSX_IMPORT_SOURCE)?.[1] ?? jsxImportSource;
   }
 
   if (jsx != null) options.jsxFactory = jsx;
   if (jsxFrag != null) options.jsxFragmentFactory = jsxFrag;
-  if (jsxRuntime != null) options.jsx = jsxRuntime === "classic" ? ts.JsxEmit.React : ts.JsxEmit.ReactJSX;
+  // tsc silently ignores a `@jsxRuntime` pragma whose value is neither "classic" nor "automatic", so only set `jsx` for those two values.
+  if (jsxRuntime === "classic") options.jsx = ts.JsxEmit.React;
+  else if (jsxRuntime === "automatic") options.jsx = ts.JsxEmit.ReactJSX;
   if (jsxImportSource != null) options.jsxImportSource = jsxImportSource;
 
   annotationCache.set(context.sourceCode, options);
@@ -110,15 +112,15 @@ export function getJsxConfigFromAnnotation(context: RuleContext): JsxConfig {
  * This is the main entry‑point most consumers should use.
  *
  * @param context The ESLint rule context.
- * @returns Fully‑populated, merged `JsxConfig`.
+ * @returns Fully‑populated, merged `JSXConfig`.
  */
-export function getJsxConfig(context: RuleContext): Required<JsxConfig> {
+export function getJSXConfig(context: RuleContext): Required<JSXConfig> {
   const cached = mergedCache.get(context.sourceCode);
   if (cached != null) return cached;
 
-  const merged: Required<JsxConfig> = {
-    ...getJsxConfigFromCompilerOptions(context),
-    ...getJsxConfigFromAnnotation(context),
+  const merged: Required<JSXConfig> = {
+    ...getJSXConfigFromCompilerOptions(context),
+    ...getJSXConfigFromAnnotation(context),
   };
 
   mergedCache.set(context.sourceCode, merged);

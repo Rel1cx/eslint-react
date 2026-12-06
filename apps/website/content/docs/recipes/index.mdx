@@ -3,6 +3,7 @@ title: Recipes
 description: Ready-to-use custom ESLint rule definitions built with @eslint-react/kit
 ---
 
+import { Callout } from "fumadocs-ui/components/callout";
 import { Card, Cards } from "fumadocs-ui/components/card";
 
 <Callout type="warn" title="Under Construction">
@@ -27,6 +28,12 @@ Recipes require the `@eslint-react/kit` package:
 npm install --save-dev @eslint-react/kit
 ```
 
+Some recipes also import from `@typescript-eslint/*` packages (e.g. `@typescript-eslint/types`, `@typescript-eslint/utils`, `@typescript-eslint/scope-manager`, `@typescript-eslint/typescript-estree`). If your package manager uses a strict `node_modules` layout (e.g. pnpm), install them explicitly:
+
+```package-install copy
+npm install --save-dev @typescript-eslint/types @typescript-eslint/utils @typescript-eslint/scope-manager @typescript-eslint/typescript-estree
+```
+
 ## Usage
 
 Each recipe page provides:
@@ -40,7 +47,7 @@ Here's the general pattern:
 ```ts title=".config/noForwardRef.ts"
 import type { RuleFunction } from "@eslint-react/kit";
 
-function noForwardRef(): RuleFunction {
+export function noForwardRef(): RuleFunction {
   return (context, { is }) => ({
     CallExpression(node) {
       if (is.forwardRefCall(node)) {
@@ -106,6 +113,6 @@ Multi-rule recipes that bundle related rules around a specific domain (props, st
 
 ## Resources
 
-- [AST Explorer](https://ast-explorer.dev/#eNpNkE9PwzAMxb+K5dMmDbiXrQeQOCIEEqdcQuqJjDSpEncCVf3u2Al/donk3/Pzi71gwA5P9myLy35i3OEkgL8mauCKSvBRuRPuxyllhmeyjuGY0wgGsxYGb000UX1wNzOn+JTTVOAAi4kA7t2HIVPsmvW6vo9pIHEBpHgfvPvoYLOFQw/n5Afha514nKNjn+LP1M3yNwvW7jJq25Iy8Zwj7N+qAvqhg8FWGeyXX/e6v2mw1ygTZcEkC9YZBsmN9pVykWCDnYBgmYpsufvXH8hKFBVtqDYVTuVTa84z1VZlcrTgaXjh7PVQTVVRYldcvwGs9YT5) - A tool for exploring the abstract syntax tree (AST) of JavaScript code, which is essential for writing custom rules.
+- [AST Explorer](https://ast-explorer.dev/#eNpVUctOwzAQ/JWVD6iVCtxDEiQQiAMvAeLkS+pshINjR/amAgX/O+u4UPVieWd2Z9bjWRhRiL7ZNUF5PZLYiJEB+h4xA6cYjLYJV4zrYXSe4AUbRdB5N4AUPhVSXEgrbZqDq4nI2WfvxgAVzNICqA9tWo+2yKNny/noWuQpAGevjVafBazWUNWwc7plPC6KytlAe0lW6yarSPM1I6sZPHabf32IxZH9CSwNlwff7mnbo6Ly7u3hPnfeGBzQEvyAnYypIa7zzh5p8hbKbfZOT6ukyJUUSbaa+Yj1/Ocey/NM1/v1OTXHqS1yUqAamnf0gdeXomDANISBo9sc+Fts2BVDaljGEtGHr1STn3BpTRj/hNHYvpLXKf3MJjKytYi/+VeiPQ==) - A tool for exploring the abstract syntax tree (AST) of JavaScript code, which is essential for writing custom rules.
 - [ESLint Developer Guide](https://eslint.org/docs/latest/extend/custom-rules) - Official ESLint documentation for creating custom rules.
 - [Using the TypeScript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API#type-checker-apis) - TypeScript compiler API documentation for working with type information in custom rules.

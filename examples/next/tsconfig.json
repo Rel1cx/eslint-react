@@ -1,14 +1,18 @@
 {
   "extends": [
     "@tsconfig/strictest/tsconfig.json",
-    "@tsconfig/node24/tsconfig.json",
+    "@tsconfig/node20/tsconfig.json",
     "@tsconfig/next/tsconfig.json"
   ],
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
   "include": [
     "**/*.ts",
     "**/*.tsx",
     "next-env.d.ts",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

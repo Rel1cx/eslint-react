@@ -1,11 +1,11 @@
-<p align="center"><img src="https://eslint-react.xyz/logo.svg" alt="logo" width="150" /></p>
+<p align="center"><img src="https://cdn.jsdelivr.net/gh/Rel1cx/eslint-react@main/apps/website/public/logo.svg" alt="logo" width="150" /></p>
 
 <h1 align="center" alt="title">ESLint React</h1>
 
 [![Version](https://img.shields.io/npm/v/eslint-plugin-react-x?style=flat&colorA=111111&colorB=000000)](https://npmx.dev/package/eslint-plugin-react-x)
 [![Downloads](https://img.shields.io/npm/dt/eslint-plugin-react-x.svg?style=flat&colorA=222222&colorB=000000)](https://npmx.dev/package/eslint-plugin-react-x)
 [![License](https://img.shields.io/npm/l/eslint-plugin-react-x?style=flat&colorA=333333&colorB=000000)](https://github.com/Rel1cx/eslint-react/blob/main/LICENSE)
-[![Build with](https://img.shields.io/badge/built_with-tsdown@0.23.0-000000?style=flat)](https://tsdown.dev)
+[![Build with](https://img.shields.io/badge/built_with-tsdown@0.23.7-000000?style=flat)](https://tsdown.dev)
 
 Composable ESLint rules for React and friends.
 
@@ -63,8 +63,8 @@ Composable ESLint rules for React and friends.
 > [!NOTE]
 > ESLint React requires the following minimum versions:
 >
-> - Node.js: 22.0.0
-> - ESLint: 10.3.0
+> - Node.js: 20.19.0
+> - ESLint: 10.0.0
 > - TypeScript: 5.0.0
 
 ### Install
@@ -160,6 +160,10 @@ export default defineConfig(
 
 ### Other
 
+- `all`\
+  Enable all rules that do not require type information.
+- `all-type-checked`\
+  Same as the `all` preset but enables additional rules that require type information.
 - `disable-jsx`\
   Disable rules in the `jsx` preset.
 - `disable-rsc`\
@@ -202,7 +206,7 @@ export default defineConfig(
 
 ## Disclaimer
 
-This project is not affiliated with Meta Platforms, Inc. or the [facebook/react](https://github.com/facebook/react) project or team, nor is it endorsed or sponsored by them.
+This project is not affiliated with Meta Platforms, Inc. or the [react/react](https://github.com/react/react) project or team, nor is it endorsed or sponsored by them.
 
 This project is, and will remain, [90% of its code written by humans](https://eslint-react.xyz/docs/faq#what-does-90-human-written-mean).
 
@@ -211,16 +215,14 @@ This project is, and will remain, [90% of its code written by humans](https://es
 A huge thank you to our amazing sponsors who make this project possible.
 
 <p align="center">
-  <a href="https://ko-fi.com/Rel1cx">
-    <img src="https://eslint-react.xyz/sponsors.svg" alt="sponsors" />
-  </a>
+  <img src="https://cdn.jsdelivr.net/gh/Rel1cx/eslint-react@main/apps/website/public/sponsors.svg" alt="sponsors" />
 </p>
 
 ## Contributing
 
 Contributions are welcome!
 
-This project does not have contributing guidelines. Explore the [repository](https://github.com/Rel1cx/eslint-react) to learn how to contribute.
+This project does not have contributing guidelines. Explore the repository to learn how to contribute.
 
 ## License
 

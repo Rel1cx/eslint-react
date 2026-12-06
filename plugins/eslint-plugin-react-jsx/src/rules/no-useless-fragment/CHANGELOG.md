@@ -5,6 +5,24 @@ All notable changes to the `react-jsx/no-useless-fragment` rule will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.0] - 2026-11-10
+
+### Fixed
+
+- Fragments with a spread attribute are no longer reported, since spread props are not statically resolved and may provide `key` or `ref`.
+- Lone-CR whitespace, including the `&#13;` entity, is now treated as formatting padding, matching LF and CRLF. Fragments that use it around a single child are now reported as having fewer than two children, and fragments containing only such text are reported as useless. This follows Babel's `cleanJSXElementLiteralChild`, which splits lines on `\r\n`, `\n`, and `\r`.
+
+### Changed
+
+- Options are now read directly from `context.options[0] ?? {}` and defaults are captured per property with `??`; the `RuleOptions` alias was removed. No change to reported problems.
+- Uses the simplified direct-attribute lookup after `@eslint-react/jsx` removed spread-property resolution.
+
+## [5.28.1] - 2026-10-17
+
+### Fixed
+
+- The auto-fixer no longer unwraps fragments outside JSX whose children are all whitespace (e.g. `const x = <> </>;` or `return <>\n</>` with `allowExpressions: false`); the previous fix produced syntactically invalid JavaScript such as `const x =  ;`. These fragments are still reported, just without a fix.
+
 ## [5.17.0] - 2026-07-17
 
 ### Changed

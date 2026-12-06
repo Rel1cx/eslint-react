@@ -1,6 +1,6 @@
 import { Check, Extract, type TSESTreeDirective, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
 import type { RegExpLike } from "@eslint-react/shared";
-import { constFalse, hasProperty } from "@local/eff";
+import { constFalse, hasProperty, not } from "@local/eff";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { type FunctionID, getFunctionId } from "./function";
 import type { SemanticNode } from "./semantic";
@@ -38,34 +38,11 @@ export type HookCall = TSESTree.CallExpression | TSESTree.TaggedTemplateExpressi
 
 // #region Hook Name
 
-/** The names of React's built-in hooks. */
-export const REACT_BUILTIN_HOOK_NAMES = [
-  "use",
-  "useActionState",
-  "useCallback",
-  "useContext",
-  "useDebugValue",
-  "useDeferredValue",
-  "useEffect",
-  "useFormStatus",
-  "useId",
-  "useImperativeHandle",
-  "useInsertionEffect",
-  "useLayoutEffect",
-  "useMemo",
-  "useOptimistic",
-  "useReducer",
-  "useRef",
-  "useState",
-  "useSyncExternalStore",
-  "useTransition",
-] as const;
-
 /**
- * Check if the name is a hook name (starts with `use` followed by an uppercase letter or digit).
+ * Check if the name is a hook name (`use` itself, or starts with `use` followed by an uppercase letter or digit).
  * @param name The name of the identifier to check.
  * @returns `true` if the name is a hook name.
- * @see https://github.com/facebook/react/blob/1d6c8168db1d82713202e842df3167787ffa00ed/packages/eslint-plugin-react-hooks/src/rules/RulesOfHooks.ts#L16
+ * @see https://github.com/react/react/blob/1d6c8168db1d82713202e842df3167787ffa00ed/packages/eslint-plugin-react-hooks/src/rules/RulesOfHooks.ts#L16
  */
 export function isHookName(name: string) {
   return name === "use" || /^use[A-Z0-9]/.test(name);
@@ -78,14 +55,16 @@ export function isHookName(name: string) {
 /**
  * Checks if the given node is a hook identifier.
  * @param id The AST node to check.
- * @returns `true` if the node is a hook identifier or member expression with hook name, `false` otherwise.
+ * @returns `true` if the node is a hook identifier or a non-computed member expression with a hook name
+ * (ex: `useState`, `React.useState`); computed member expressions (ex: `React["useState"]`) do not match.
  */
 export function isHookId(id: TSESTree.Node): id is TSESTree.Identifier | TSESTree.MemberExpression {
   switch (id.type) {
     case AST.Identifier:
       return isHookName(id.name);
     case AST.MemberExpression:
-      return hasProperty(id.property, "name")
+      return !id.computed
+        && hasProperty(id.property, "name")
         && isHookName(id.property.name);
     default:
       return false;
@@ -97,8 +76,7 @@ export function isHookId(id: TSESTree.Node): id is TSESTree.Identifier | TSESTre
  * @param tag The expression node to check.
  * @returns `true` if the expression is a hook identifier or member expression with hook name, `false` otherwise.
  */
-export function isHookTag(tag: TSESTree.Node | null): boolean {
-  if (tag == null) return false;
+export function isHookTag(tag: TSESTree.Node) {
   return isHookId(Extract.unwrap(tag));
 }
 
@@ -111,14 +89,13 @@ export function isHookTag(tag: TSESTree.Node | null): boolean {
  * @param node The function node to check.
  * @returns `true` if the function is a hook definition.
  */
-export function isHookDefinition(node: TSESTreeFunction | null) {
-  if (node == null) return false;
+export function isHookDefinition(node: TSESTreeFunction) {
   const id = getFunctionId(node);
   switch (id?.type) {
     case AST.Identifier:
       return isHookName(id.name);
     case AST.MemberExpression:
-      return hasProperty(id.property, "name") && isHookName(id.property.name);
+      return !id.computed && hasProperty(id.property, "name") && isHookName(id.property.name);
     default:
       return false;
   }
@@ -129,9 +106,7 @@ export function isHookDefinition(node: TSESTreeFunction | null) {
  * @param node The node to check.
  * @returns `true` if the node is a React Hook call, `false` otherwise.
  */
-export function isHookCall(node: TSESTree.Node | null): node is TSESTree.CallExpression {
-  if (node == null) return false;
-  if (node.type !== AST.CallExpression) return false;
+export function isHookCall(node: TSESTree.CallExpression) {
   const name = Extract.getCalleeName(node);
   if (name == null) return false;
   return isHookName(name);
@@ -143,9 +118,7 @@ export function isHookCall(node: TSESTree.Node | null): node is TSESTree.CallExp
  * @param additionalRefHooks Regex pattern matching custom hooks that should be treated as ref hooks.
  * @returns `true` if the node is a useRef-like call.
  */
-export function isUseRefLikeCall(node: TSESTree.Node | null, additionalRefHooks: RegExpLike = { test: constFalse }): node is TSESTree.CallExpression {
-  if (node == null) return false;
-  if (node.type !== AST.CallExpression) return false;
+export function isUseRefLikeCall(node: TSESTree.CallExpression, additionalRefHooks: RegExpLike = { test: constFalse }) {
   const name = Extract.getCalleeName(node);
   if (name == null) return false;
   return name === "useRef" || additionalRefHooks.test(name);
@@ -157,9 +130,7 @@ export function isUseRefLikeCall(node: TSESTree.Node | null, additionalRefHooks:
  * @param additionalStateHooks Regex pattern matching custom hooks that should be treated as state hooks.
  * @returns `true` if the node is a useState-like call.
  */
-export function isUseStateLikeCall(node: TSESTree.Node | null, additionalStateHooks: RegExpLike = { test: constFalse }): node is TSESTree.CallExpression {
-  if (node == null) return false;
-  if (node.type !== AST.CallExpression) return false;
+export function isUseStateLikeCall(node: TSESTree.CallExpression, additionalStateHooks: RegExpLike = { test: constFalse }) {
   const name = Extract.getCalleeName(node);
   if (name == null) return false;
   return name === "useState" || additionalStateHooks.test(name);
@@ -171,9 +142,7 @@ export function isUseStateLikeCall(node: TSESTree.Node | null, additionalStateHo
  * @param additionalEffectHooks Regex pattern matching custom hooks that should be treated as effect hooks.
  * @returns `true` if the node is a useEffect-like call.
  */
-export function isUseEffectLikeCall(node: TSESTree.Node | null, additionalEffectHooks: RegExpLike = { test: constFalse }): node is TSESTree.CallExpression {
-  if (node == null) return false;
-  if (node.type !== AST.CallExpression) return false;
+export function isUseEffectLikeCall(node: TSESTree.CallExpression, additionalEffectHooks: RegExpLike = { test: constFalse }) {
   const name = Extract.getCalleeName(node);
   if (name == null) return false;
   return /^use\w*Effect$/u.test(name) || additionalEffectHooks.test(name);
@@ -188,12 +157,13 @@ export function isUseEffectLikeCall(node: TSESTree.Node | null, additionalEffect
  * @param node The AST node to check.
  * @returns `true` if the node is a useEffect setup callback.
  */
-export function isUseEffectSetupCallback(node: TSESTree.Node | null) {
-  if (node == null) return false;
+export function isUseEffectSetupCallback(node: TSESTree.Node) {
   const expr = Extract.unwrap(node);
-  return expr.parent?.type === AST.CallExpression
-    && expr.parent.arguments.at(0) === expr
-    && isUseEffectLikeCall(expr.parent);
+  const call = Traverse.findParent(expr, not(Check.isTypeOrChainExpression));
+  if (call?.type !== AST.CallExpression) return false;
+  const [arg0] = call.arguments;
+  if (arg0 == null) return false;
+  return Extract.unwrap(arg0) === expr && isUseEffectLikeCall(call);
 }
 
 /**
@@ -201,16 +171,17 @@ export function isUseEffectSetupCallback(node: TSESTree.Node | null) {
  * @param node The AST node to check.
  * @returns `true` if the node is a useEffect cleanup callback.
  */
-export function isUseEffectCleanupCallback(node: TSESTree.Node | null) {
-  if (node == null) return false;
+export function isUseEffectCleanupCallback(node: TSESTree.Node) {
   const expr = Extract.unwrap(node);
-  const returnStatement = Traverse.findParent(expr, Check.isReturnStatement);
-  const enclosingFunction = Traverse.findParent(expr, Check.isFunction);
-  const enclosingFunctionOfReturn = Traverse.findParent(returnStatement, Check.isFunction);
-
-  if (enclosingFunction !== enclosingFunctionOfReturn) return false;
-
-  return isUseEffectSetupCallback(enclosingFunction);
+  const func = Traverse.findParent(expr, Check.isFunction);
+  if (func == null || !isUseEffectSetupCallback(func)) return false;
+  const stat = Traverse.findParent(expr, Check.isReturnStatement, Check.isFunction);
+  if (stat != null) {
+    return stat.argument != null && Extract.unwrap(stat.argument) === expr;
+  }
+  return Check.isFunction(expr)
+    && func.type === AST.ArrowFunctionExpression
+    && Extract.unwrap(func.body) === expr;
 }
 
 // #endregion

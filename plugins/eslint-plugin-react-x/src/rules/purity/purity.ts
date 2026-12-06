@@ -1,7 +1,7 @@
 import { createRule } from "@/utils/create-rule";
 import { Check, Extract, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
-import { type RuleContext, type RuleFeature, type RuleListener, merge } from "@eslint-react/eslint";
+import { type RuleContext, type RuleFeature, type RuleListener, getText, merge } from "@eslint-react/eslint";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { IMPURE_CTORS, IMPURE_FUNCS, hasUseClientDirective, isCatalogObject, resolveBuiltinMember, resolveBuiltinObjectName } from "./lib";
 
@@ -15,7 +15,8 @@ export default createRule<[], MessageID>({
   meta: {
     type: "problem",
     docs: {
-      description: "Validates that components and hooks are pure by checking that they do not call known-impure functions during render.",
+      description:
+        "Validates that components and hooks are pure by checking that they do not call known-impure functions or construct known-impure objects during render.",
     },
     messages: {
       default: "Do not call '{{name}}' during render. Components and hooks must be pure. Move this call into an event handler, effect, or state initializer.",
@@ -47,8 +48,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
           case Check.isIdentifier(expr): {
             const resolved = resolveBuiltinObjectName(context, expr);
             if (resolved == null) return;
-            // Bare globals (`fetch()`) resolve without a property; member-function
-            // aliases (`const r = Math.random; r()`) resolve with one.
+            // Bare globals (`fetch()`) resolve without a property; member-function aliases (`const r = Math.random; r()`) resolve with one.
             const isImpure = resolved.property != null
               ? IMPURE_FUNCS.get(resolved.object)?.has(resolved.property) ?? false
               : IMPURE_FUNCS.get("globalThis")?.has(resolved.object) ?? false;
@@ -76,14 +76,12 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
         if (!Check.isIdentifier(expr)) return;
         const resolved = resolveBuiltinObjectName(context, expr);
         if (resolved == null) return;
-        // A member alias (`const W = window.WebSocket`) names the constructor in its
-        // property; trust it only when the source object is a known catalog global.
+        // A member alias (`const W = window.WebSocket`) names the constructor in its property; trust it only when the source object is a known catalog global.
         const ctorName = resolved.property != null && isCatalogObject(resolved.object)
           ? resolved.property
           : resolved.object;
         if (!IMPURE_CTORS.has(ctorName)) return;
-        // `new Date(arg)` with arguments is pure (deterministic),
-        // only `new Date()` without arguments is impure (depends on current time).
+        // `new Date(arg)` with arguments is pure (deterministic), only `new Date()` without arguments is impure (depends on current time).
         if (ctorName === "Date" && node.arguments.length > 0) return;
         const func = Traverse.findParent(node, Check.isFunction);
         if (func == null) return;
@@ -102,7 +100,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
           if (!isClientModule && func.async && comps.some((comp) => comp.node === func)) continue;
           context.report({
             data: {
-              name: context.sourceCode.getText(node),
+              name: getText(context, node),
             },
             messageId: "default",
             node,

@@ -1,6 +1,6 @@
 // Lazy initialization logic ported from https://github.com/jsx-eslint/eslint-plugin-react/pull/3579/commits/ebb739a0fe99a2ee77055870bfda9f67a2691374
 import { createRule } from "@/utils/create-rule";
-import { Check, Traverse } from "@eslint-react/ast";
+import { Check, Collect, Traverse } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
 import { getSettingsFromContext } from "@eslint-react/shared";
@@ -9,7 +9,7 @@ import { hasProperty } from "@local/eff";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import { snakeCase } from "string-ts";
-import { LAZY_INIT_ALLOW_LIST, getNestedCallExpressions, getNestedNewExpressions } from "./lib";
+import { LAZY_INIT_ALLOW_LIST } from "./lib";
 
 export const RULE_NAME = "use-state";
 
@@ -18,60 +18,51 @@ export const RULE_FEATURES = [
 ] as const satisfies RuleFeature[];
 
 export type MessageID =
-  | "invalid-assignment"
   | "invalid-initialization"
+  | "invalid-assignment"
   | "invalid-setter-name";
 
 type Options = readonly [
-  | null
-  | {
+  {
     enforceAssignment?: boolean;
     enforceLazyInitialization?: boolean;
     enforceSetterName?: boolean;
-  },
+  }?,
 ];
 
-export const defaultOptions = [
-  {
-    enforceAssignment: true,
-    enforceLazyInitialization: true,
-    enforceSetterName: true,
-  },
-] as const satisfies Options;
-
-const schema = [
+const schema: [JSONSchema4] = [
   {
     type: "object",
     additionalProperties: false,
     properties: {
       enforceAssignment: {
         type: "boolean",
-        default: true,
+        description: "Require the useState result to be assigned to a destructured value/setter pair.",
       },
       enforceLazyInitialization: {
         type: "boolean",
-        default: true,
+        description: "Require expensive initializers to be wrapped in a lazy initializer function.",
       },
       enforceSetterName: {
         type: "boolean",
-        default: true,
+        description: "Require the setter name to match the state value name.",
       },
     },
   },
-] as const satisfies JSONSchema4[];
+];
 
 export default createRule<Options, MessageID>({
   meta: {
     type: "suggestion",
-    defaultOptions: [...defaultOptions],
+    defaultOptions: [{}],
     docs: {
       description:
         "Enforces correct usage of 'useState', including destructuring, symmetric naming of the value and setter, and wrapping expensive initializers in a lazy initializer function.",
     },
     messages: {
-      "invalid-assignment": "useState should be destructured into a value and setter pair, e.g., const [state, setState] = useState(...).",
       "invalid-initialization":
         "To prevent re-computation, consider using lazy initial state for useState calls that involve function calls. Ex: 'useState(() => getValue())'.",
+      "invalid-assignment": "useState should be destructured into a value and setter pair, e.g., const [state, setState] = useState(...).",
       "invalid-setter-name": "The setter should be named 'set' followed by the capitalized state variable name, e.g., 'setState' for 'state'.",
     },
     schema,
@@ -81,12 +72,11 @@ export default createRule<Options, MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, Options>): RuleListener {
-  const options = context.options[0] ?? defaultOptions[0];
-  const {
-    enforceAssignment = true,
-    enforceLazyInitialization = true,
-    enforceSetterName = true,
-  } = options;
+  const options = context.options[0] ?? {};
+  const enforceAssignment = options.enforceAssignment ?? true;
+  const enforceLazyInitialization = options.enforceLazyInitialization ?? true;
+  const enforceSetterName = options.enforceSetterName ?? true;
+
   const { additionalStateHooks } = getSettingsFromContext(context);
   return {
     CallExpression(node: TSESTree.CallExpression) {
@@ -96,24 +86,22 @@ export function create(context: RuleContext<MessageID, Options>): RuleListener {
       if (enforceLazyInitialization) {
         const [useStateInput] = node.arguments;
         if (useStateInput != null) {
-          // Check for `new` expressions, e.g., `new MyClass()`
-          for (const expr of getNestedNewExpressions(useStateInput)) {
+          for (const expr of Collect.getNewExpressions(useStateInput)) {
             if (!hasProperty(expr.callee, "name")) continue;
             // Ignore primitive wrappers like `new String('foo')`
             if (LAZY_INIT_ALLOW_LIST.includes(expr.callee.name)) continue;
             // Ignore if it's inside a `use()` call
-            if (Traverse.findParent(expr, core.isUseCall(context)) != null) continue;
+            if (Traverse.hasParent(expr, core.isUseCall(context))) continue;
             context.report({ messageId: "invalid-initialization", node: expr });
           }
-          // Check for function call expressions, e.g., `myFunction()`
-          for (const expr of getNestedCallExpressions(useStateInput)) {
+          for (const expr of Collect.getCallExpressions(useStateInput)) {
             if (!hasProperty(expr.callee, "name")) continue;
             // Ignore other React hooks
             if (core.isHookName(expr.callee.name)) continue;
             // Ignore primitive wrappers like `String('foo')`
             if (LAZY_INIT_ALLOW_LIST.includes(expr.callee.name)) continue;
             // Ignore if it's inside a `use()` call
-            if (Traverse.findParent(expr, core.isUseCall(context)) != null) continue;
+            if (Traverse.hasParent(expr, core.isUseCall(context))) continue;
             context.report({ messageId: "invalid-initialization", node: expr });
           }
         }
@@ -122,8 +110,7 @@ export function create(context: RuleContext<MessageID, Options>): RuleListener {
       let parent = node.parent;
       while (Check.isTypeExpression(parent)) parent = parent.parent;
 
-      // Allow returning the useState result directly, e.g., `return useState()`,
-      // a common pattern in custom hooks, regardless of the rule's options.
+      // Allow returning the useState result directly, e.g., `return useState()`, a common pattern in custom hooks, regardless of the rule's options.
       // https://github.com/Rel1cx/eslint-react/issues/1963
       if (parent.type === AST.ReturnStatement) return;
       if (parent.type === AST.ArrowFunctionExpression) return;
@@ -152,8 +139,7 @@ export function create(context: RuleContext<MessageID, Options>): RuleListener {
       if (setter == null || !enforceSetterName) return;
 
       // Only enforce setter naming when the value is a plain identifier.
-      // Destructured patterns (ObjectPattern, ArrayPattern, etc.) cannot be
-      // symmetrically named, so report them as an invalid assignment form.
+      // Destructured patterns (ObjectPattern, ArrayPattern, etc.) cannot be symmetrically named, so report them as an invalid assignment form.
       if (value.type !== AST.Identifier) {
         context.report({ messageId: "invalid-assignment", node: value });
         return;

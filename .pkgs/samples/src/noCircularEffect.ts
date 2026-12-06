@@ -56,6 +56,7 @@ function collectEffects(hookCalls: TSESTree.CallExpression[], isEffectCall: (nod
 
 /** Finds cycles in the "effect A's setter feeds effect B's dependency array" graph via DFS. */
 function findCycles(effects: EffectNode[]): number[][] {
+  // Edge from A to B when A writes a state variable that B reads
   const adjacency: number[][] = effects.map((from) =>
     effects.reduce<number[]>((acc, to, j) => {
       if ([...from.writes].some((state) => to.reads.has(state))) acc.push(j);
@@ -110,14 +111,17 @@ function describeCycle(effects: EffectNode[], cycle: number[]): string {
 /** Detect circular `set` function and dependency patterns across `useEffect`-like hooks in the same component or hook. */
 export function noCircularEffect(): RuleFunction {
   return (context, { collect, is, settings }) => {
+    const { additionalEffectHooks, additionalStateHooks } = settings;
     const fc = collect.components(context);
     const hk = collect.hooks(context);
 
     function check(hookCalls: TSESTree.CallExpression[]) {
-      const setters = collectStateSetters(hookCalls, (node) => is.useStateLikeCall(node, settings.additionalStateHooks));
-      const effects = collectEffects(hookCalls, (node) => is.useEffectLikeCall(node, settings.additionalEffectHooks), setters);
+      // Build the read/write footprint of each effect in this scope
+      const setters = collectStateSetters(hookCalls, (n) => n.type === "CallExpression" && is.useStateLikeCall(n, additionalStateHooks));
+      const effects = collectEffects(hookCalls, (n) => n.type === "CallExpression" && is.useEffectLikeCall(n, additionalEffectHooks), setters);
       if (effects.length === 0) return;
 
+      // Track already-reported calls to avoid duplicate reports across overlapping cycles
       const reported = new Set<TSESTree.CallExpression>();
       for (const cycle of findCycles(effects)) {
         const description = describeCycle(effects, cycle);

@@ -3,7 +3,7 @@
 # Variable: Class
 
 ```ts
-const Class: () => Pipeable;
+const Class: new() => Pipeable;
 ```
 
 Provides a base constructor whose instances implement the standard `Pipeable.pipe`
@@ -11,8 +11,8 @@ method.
 
 **When to use**
 
-Use when you need to define a class that supports Effect-style method
-chaining through `.pipe(...)`.
+Use when you need to define a class that supports method chaining through
+`.pipe(...)`.
 
 ## Returns
 

@@ -87,8 +87,16 @@ const p11tGroups = {
             elementNamePattern: "^(name$|meta$|title$|description$)",
             groupName: "meta",
         },
+        {
+            elementNamePattern: "^(above|before|first|front|from|head|left|lower|min|open|prev|start|top|up)$",
+            groupName: "head",
+        },
+        {
+            elementNamePattern: "^(below|after|last|back|to|tail|right|upper|max|close|next|end|bottom|down)$",
+            groupName: "tail",
+        },
     ],
-    groups: ["id", "type", "meta", "unknown"],
+    groups: ["id", "type", "meta", "head", "tail", "unknown"],
 };
 export function buildIgnoreConfig(gitignore, extra) {
     return [
@@ -139,6 +147,7 @@ export const strictTypeChecked = defineConfig({ ignores: GLOB_JS }, {
     rules: {
         "@typescript-eslint/no-deprecated": "warn",
         "@typescript-eslint/no-namespace": "off",
+        "@typescript-eslint/no-unnecessary-condition": ["error", { allowConstantLoopConditions: "only-allowed-literals" }],
         "@typescript-eslint/no-unused-vars": ["warn", {
                 args: "all",
                 argsIgnorePattern: "^_",

@@ -1,15 +1,20 @@
 import { createRule } from "@/utils/create-rule";
-import { Check, Extract, type TSESTreeFunction, type TSESTreeJSXElementLike } from "@eslint-react/ast";
+import { Check, Collect, Extract, type TSESTreeJSXElementLike } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
 import { hasAttribute } from "@eslint-react/jsx";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { ReportDescriptor } from "@typescript-eslint/utils/ts-eslint";
-import { INDEX_PARAM_POSITIONS, getNestedReturnStatements } from "./lib";
 
 export const RULE_NAME = "no-missing-key";
 
 export const RULE_FEATURES = [] as const satisfies RuleFeature[];
+
+const ITERATOR_CALLBACK_POSITIONS = new Map<string, number>([
+  ["flatMap", 0],
+  ["from", 1],
+  ["map", 0],
+]);
 
 export type MessageID =
   | "default"
@@ -31,27 +36,10 @@ export default createRule<[], MessageID>({
   create,
 });
 
-/**
- * Gets the mapping callback of an iterator-like call expression (e.g. `.map(cb)`, `.flatMap(cb)`, `Array.from(it, cb)`).
- * @param node The call expression to inspect.
- * @returns The callback function node, or `null` if the call is not an iterator-like call with a function callback.
- */
-function getIteratorCallback(node: TSESTree.CallExpression): TSESTreeFunction | null {
-  const callee = Extract.unwrap(node.callee);
-  if (callee.type !== AST.MemberExpression) return null;
-  if (!Check.isIdentifier(callee.property)) return null;
-  const position = INDEX_PARAM_POSITIONS.get(callee.property.name);
-  if (position == null) return null;
-  const callback = node.arguments[position];
-  if (callback == null || !Check.isFunction(callback)) return null;
-  return callback;
-}
-
 export function create(context: RuleContext<MessageID, []>): RuleListener {
   type Descriptor = ReportDescriptor<MessageID> & { node: TSESTreeJSXElementLike };
 
-  // Tracks how many `Children.toArray()` calls we are currently inside of;
-  // `Children.toArray()` assigns keys automatically, so checks are skipped there
+  // Tracks how many `Children.toArray()` calls we are currently inside of; `Children.toArray()` assigns keys automatically, so checks are skipped there
   let childrenToArrayDepth = 0;
 
   /**
@@ -61,18 +49,13 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
    * @returns The report descriptors for the violations found.
    */
   function visitItemExpression(node: TSESTree.Expression): Descriptor[] {
+    if (Check.isTypeOrChainExpression(node)) return visitItemExpression(node.expression);
     switch (node.type) {
-      case AST.ChainExpression:
-      case AST.TSAsExpression:
-      case AST.TSTypeAssertion:
-      case AST.TSNonNullExpression:
-      case AST.TSSatisfiesExpression:
-      case AST.TSInstantiationExpression:
-        return visitItemExpression(node.expression);
       case AST.JSXElement:
-        return hasAttribute(context, node, "key")
-          ? []
-          : [{ messageId: "default", node }];
+        if (hasAttribute(node, "key")) return [];
+        // Spread attributes are not resolved and may provide `key`.
+        if (node.openingElement.attributes.some((a) => a.type === AST.JSXSpreadAttribute)) return [];
+        return [{ messageId: "default", node }];
       case AST.JSXFragment:
         return [{ messageId: "unexpected-fragment-syntax", node }];
       case AST.ConditionalExpression:
@@ -90,20 +73,6 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
     }
   }
 
-  /**
-   * Checks every value an iterator callback may produce as a list item,
-   * whether from an expression body or from return statements in a block body.
-   * @param node The callback function to check.
-   * @returns The report descriptors for the violations found.
-   */
-  function visitIteratorCallback(node: TSESTreeFunction): Descriptor[] {
-    if (node.body.type !== AST.BlockStatement) {
-      return visitItemExpression(node.body);
-    }
-    return getNestedReturnStatements(node.body)
-      .flatMap((stmt) => stmt.argument == null ? [] : visitItemExpression(stmt.argument));
-  }
-
   return {
     ArrayExpression(node) {
       if (childrenToArrayDepth > 0) return;
@@ -115,14 +84,21 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
       }
     },
     CallExpression(node) {
+      const call = node;
       if (core.isChildrenToArrayCall(context, node)) {
         childrenToArrayDepth += 1;
         return;
       }
       if (childrenToArrayDepth > 0) return;
-      const callback = getIteratorCallback(node);
-      if (callback == null) return;
-      for (const desc of visitIteratorCallback(callback)) {
+      const callee = Extract.unwrap(call.callee);
+      if (callee.type !== AST.MemberExpression || !Check.isIdentifier(callee.property)) return;
+      const position = ITERATOR_CALLBACK_POSITIONS.get(callee.property.name);
+      if (position == null) return;
+      const argument = call.arguments[position];
+      if (argument == null) return;
+      const callback = Extract.unwrap(argument);
+      if (!Check.isFunction(callback)) return;
+      for (const desc of Collect.getReturnExpressions(callback).flatMap(visitItemExpression)) {
         context.report(desc);
       }
     },

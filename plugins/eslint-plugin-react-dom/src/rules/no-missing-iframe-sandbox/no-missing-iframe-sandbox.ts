@@ -1,7 +1,8 @@
-import { createJsxElementResolver } from "@/utils/create-jsx-element-resolver";
+import { createJSXElementResolver } from "@/utils/create-jsx-element-resolver";
 import { createRule } from "@/utils/create-rule";
+import { getAttributeReportNode } from "@/utils/get-attribute-report-node";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
-import { findAttribute, resolveAttributeValue } from "@eslint-react/jsx";
+import { getAttributeStaticValue, getAttributeValueByName } from "@eslint-react/jsx";
 import { isString } from "@local/eff";
 
 export const RULE_NAME = "no-missing-iframe-sandbox";
@@ -11,8 +12,8 @@ export const RULE_FEATURES = [
 ] as const satisfies RuleFeature[];
 
 export type MessageID =
-  | "add-sandbox-attribute"
-  | "missing-sandbox-attribute";
+  | "default"
+  | "suggest";
 
 export default createRule<[], MessageID>({
   meta: {
@@ -23,8 +24,8 @@ export default createRule<[], MessageID>({
     fixable: "code",
     hasSuggestions: true,
     messages: {
-      "add-sandbox-attribute": "Add sandbox attribute with value '{{ value }}'.",
-      "missing-sandbox-attribute": "Missing an explicit sandbox attribute for iframe.",
+      default: "Missing an explicit sandbox attribute for iframe.",
+      suggest: "Add sandbox attribute with value '{{ value }}'.",
     },
     schema: [],
   },
@@ -33,21 +34,23 @@ export default createRule<[], MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
-  const resolver = createJsxElementResolver(context);
+  const resolver = createJSXElementResolver(context);
 
   return {
     JSXElement(node) {
       const { domElementType } = resolver.resolve(node);
       // If the element is not an iframe, we don't need to do anything
-      if (domElementType !== "iframe") return;
+      if (domElementType !== "iframe") {
+        return;
+      }
 
-      // Find the 'sandbox' prop on the iframe element.
-      const sandboxProp = findAttribute(context, node, "sandbox");
+      // Find and resolve the 'sandbox' prop on the iframe element.
+      const sandboxValue = getAttributeValueByName(node, "sandbox");
 
       // If the 'sandbox' prop is missing, report an error
-      if (sandboxProp == null) {
+      if (sandboxValue == null) {
         context.report({
-          messageId: "missing-sandbox-attribute",
+          messageId: "default",
           node: node.openingElement,
           suggest: [{
             data: { value: "" },
@@ -55,32 +58,29 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
               // Suggest adding a 'sandbox' attribute
               return fixer.insertTextAfter(node.openingElement.name, ` sandbox=""`);
             },
-            messageId: "add-sandbox-attribute",
+            messageId: "suggest",
           }],
         });
         return;
       }
 
-      // Resolve the value of the 'sandbox' attribute; for spread attributes
-      // the named property is extracted automatically
-      const sandboxValue = resolveAttributeValue(context, sandboxProp, "sandbox");
       // If the value is a static string, the prop is correctly used
-      if (isString(sandboxValue.toStatic())) return;
+      if (isString(getAttributeStaticValue(context, sandboxValue))) {
+        return;
+      }
 
       // If the value is not a static string (ex: a variable), report an error
       context.report({
-        messageId: "missing-sandbox-attribute",
-        node: sandboxValue.node ?? sandboxProp,
+        messageId: "default",
+        node: getAttributeReportNode(sandboxValue),
         suggest: [
           {
             data: { value: "" },
             fix(fixer) {
-              // Do not try to fix spread attributes
-              if (sandboxValue.kind === "spreadProps") return null;
               // Suggest replacing the prop with a valid one
-              return fixer.replaceText(sandboxProp, `sandbox=""`);
+              return fixer.replaceText(sandboxValue.attribute, `sandbox=""`);
             },
-            messageId: "add-sandbox-attribute",
+            messageId: "suggest",
           },
         ],
       });

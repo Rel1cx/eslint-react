@@ -1,9 +1,9 @@
 import { createRule } from "@/utils/create-rule";
 import { Check, type TSESTreeJSXElementLike } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
-import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
+import { type RuleContext, type RuleFeature, type RuleListener, getText } from "@eslint-react/eslint";
 import { collapseMultilineText, getChildren, hasAnyAttribute, isFragmentElement, isHostElement, isWhitespaceText } from "@eslint-react/jsx";
-import { AST_NODE_TYPES as AST } from "@typescript-eslint/types";
+import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import type { RuleFix, RuleFixer } from "@typescript-eslint/utils/ts-eslint";
 
@@ -20,17 +20,10 @@ type Options = readonly [
   {
     allowEmptyFragment?: boolean;
     allowExpressions?: boolean;
-  },
+  }?,
 ];
 
-type ResolvedOptions = Required<Options[0]>;
-
-const defaultOptions = [{
-  allowEmptyFragment: false,
-  allowExpressions: true,
-}] as const satisfies Options;
-
-const schema = [{
+const schema: [JSONSchema4] = [{
   type: "object",
   additionalProperties: false,
   properties: {
@@ -43,12 +36,12 @@ const schema = [{
       description: "Allow fragments with a single expression child",
     },
   },
-}] as const satisfies [JSONSchema4];
+}];
 
 export default createRule<Options, MessageID>({
   meta: {
     type: "suggestion",
-    defaultOptions: [...defaultOptions],
+    defaultOptions: [{}],
     docs: {
       description: "Disallows useless fragment elements.",
     },
@@ -62,23 +55,40 @@ export default createRule<Options, MessageID>({
   create,
 });
 
-export function create(context: RuleContext<MessageID, Options>, [option]: Options): RuleListener {
-  const options: ResolvedOptions = {
-    allowEmptyFragment: option.allowEmptyFragment ?? false,
-    allowExpressions: option.allowExpressions ?? true,
-  };
-  const { jsxFragmentFactory } = core.getJsxConfig(context);
+export function create(context: RuleContext<MessageID, Options>): RuleListener {
+  const options = context.options[0] ?? {};
+  const allowEmptyFragment = options.allowEmptyFragment ?? false;
+  const allowExpressions = options.allowExpressions ?? true;
+
+  const { jsxFragmentFactory } = core.getJSXConfig(context);
 
   return {
     JSXElement(node) {
-      if (!isFragmentElement(node, jsxFragmentFactory)) return;
-      if (hasAnyAttribute(context, node, ["key", "ref"])) return;
-      visitFragment(context, node, options);
+      if (!isFragmentElement(node, jsxFragmentFactory)) {
+        return;
+      }
+      if (hasIdentityAttribute(node)) {
+        return;
+      }
+      visitFragment(context, node, allowEmptyFragment, allowExpressions);
     },
     JSXFragment(node) {
-      visitFragment(context, node, options);
+      visitFragment(context, node, allowEmptyFragment, allowExpressions);
     },
   };
+}
+
+/**
+ * Check if the element carries props that would be lost when the fragment is unwrapped.
+ *
+ * Spread attributes are opaque and may provide `key` or `ref`, so any spread is
+ * treated as an identity attribute.
+ * @param node The JSX element to check.
+ * @returns `true` if the element has a spread, `key`, or `ref` attribute.
+ */
+function hasIdentityAttribute(node: TSESTree.JSXElement): boolean {
+  return node.openingElement.attributes.some((a) => a.type === AST.JSXSpreadAttribute)
+    || hasAnyAttribute(node, ["key", "ref"]);
 }
 
 /**
@@ -89,17 +99,17 @@ export function create(context: RuleContext<MessageID, Options>, [option]: Optio
  * and "contains less than two children").
  * @param context The rule context.
  * @param node The fragment node to inspect.
- * @param options The resolved rule options.
+ * @param allowEmptyFragment Whether empty fragments are allowed.
+ * @param allowExpressions Whether fragments with a single expression child are allowed.
  */
-function visitFragment(context: RuleContext, node: TSESTreeJSXElementLike, options: ResolvedOptions) {
+function visitFragment(context: RuleContext, node: TSESTreeJSXElementLike, allowEmptyFragment: boolean, allowExpressions: boolean) {
   const reasons: string[] = [];
 
-  // A fragment inside a host component is always redundant — the host
-  // element already accepts an arbitrary number of children.
+  // A fragment inside a host component is always redundant — the host element already accepts an arbitrary number of children.
   if (isHostElement(node.parent)) reasons.push("placed inside a host component");
 
   // A fragment with too few meaningful children serves no purpose.
-  if (isContentUseless(node, options)) reasons.push("contains less than two children");
+  if (isContentUseless(node, allowEmptyFragment, allowExpressions)) reasons.push("contains less than two children");
 
   if (reasons.length === 0) return;
 
@@ -118,24 +128,25 @@ function visitFragment(context: RuleContext, node: TSESTreeJSXElementLike, optio
  * Whether the fragment has too few meaningful children to justify its
  * existence (the "contains less than two children" reason).
  * @param node The fragment node to check.
- * @param options The resolved rule options.
+ * @param allowEmptyFragment Whether empty fragments are allowed.
+ * @param allowExpressions Whether fragments with a single expression child are allowed.
  */
-function isContentUseless(node: TSESTreeJSXElementLike, options: ResolvedOptions) {
-  const { allowEmptyFragment, allowExpressions } = options;
-
+function isContentUseless(node: TSESTreeJSXElementLike, allowEmptyFragment: boolean, allowExpressions: boolean) {
   // Empty fragment — useless unless explicitly allowed.
   if (node.children.length === 0) {
     return !allowEmptyFragment;
   }
 
-  // A single text child outside JSX cannot be unwrapped into a valid
-  // expression, so keep the existing exception for attribute values such as
-  // `content={<>text</>}`.
-  const insideJsx = Check.isJSXElementOrFragment(node.parent);
-  if (allowExpressions && !insideJsx && node.children.length === 1 && node.children[0]?.type === AST.JSXText) {
+  // A single text child outside JSX keeps its exception: unwrapping would silently turn the text into an identifier reference (ex:
+  // `content={<>text</>}` → `content={text}`), and multi-word text would not even parse.
+  const insideJSX = Check.isJSXElementOrFragment(node.parent);
+  if (allowExpressions && !insideJSX && node.children.length === 1 && node.children[0]?.type === AST.JSXText) {
     return false;
   }
 
+  // getChildren follows Babel's decoded-value padding rules (see
+  // @eslint-react/jsx#isPaddingWhitespace). It is a syntactic filter, not a
+  // rendering guarantee: `{null}` and `{cond && ...}` still count.
   const meaningful = getChildren(node);
   if (meaningful.length === 0) return true;
   if (meaningful.length > 1) return false;
@@ -150,10 +161,6 @@ function isContentUseless(node: TSESTreeJSXElementLike, options: ResolvedOptions
  * @param node The fragment node to check.
  */
 function isSafeToFix(node: TSESTreeJSXElementLike) {
-  if (node.type === AST.JSXElement && node.openingElement.attributes.some((attr) => attr.type === AST.JSXSpreadAttribute)) {
-    return false;
-  }
-
   // Inside a JSX parent we can only safely unwrap if the parent is a host
   // (intrinsic / DOM) element.  Custom components might require `children`
   // to be a single ReactElement, so unwrapping could break them.
@@ -162,8 +169,10 @@ function isSafeToFix(node: TSESTreeJSXElementLike) {
   }
 
   // Outside of JSX context (e.g. `return <></>`) an empty fragment cannot
-  // be replaced with nothing — that would be a syntax error.
-  if (node.children.length === 0) return false;
+  // be replaced with nothing — that would be a syntax error. The same goes
+  // for fragments whose children are all whitespace: unwrapping them would
+  // leave an empty expression behind.
+  if (!node.children.some((child) => Check.isJSXElementOrFragment(child))) return false;
 
   // Outside of JSX context, only element/fragment children and padding
   // whitespace can be moved into the surrounding expression. Text,
@@ -176,7 +185,7 @@ function isSafeToFix(node: TSESTreeJSXElementLike) {
 
 /**
  * Build an autofix that unwraps the fragment, replacing it with its
- * meaningful children content.  Returns `null` when the fix is unsafe.
+ * children content.  Returns `null` when the fix is unsafe.
  * @param context The rule context.
  * @param node The fragment node to fix.
  */
@@ -191,14 +200,13 @@ function buildFix(context: RuleContext, node: TSESTreeJSXElementLike): ((fixer: 
         const cleaned = collapseMultilineText(child.value);
         if (cleaned != null) text += cleaned;
       } else {
-        text += sourceCode.getText(child);
+        text += getText(context, child);
       }
     }
 
     let start = node.range[0];
 
-    // When unwrapping leaves nothing behind and the fragment sits on its
-    // own line, also remove the line's leading indentation.
+    // When unwrapping leaves nothing behind and only indentation precedes the fragment on its line, also remove that indentation.
     if (text === "" && node.children.length > 0) {
       const lineStart = Math.max(
         sourceCode.text.lastIndexOf("\n", start - 1),

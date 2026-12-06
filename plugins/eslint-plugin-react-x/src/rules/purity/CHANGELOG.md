@@ -5,6 +5,24 @@ All notable changes to the `react-x/purity` rule will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.0] - 2026-11-10
+
+### Changed
+
+- Destructured property targets are unwrapped inline, and destructured property-name and builtin member-chain resolution are inlined after the shared AST helpers were removed. No behavior change.
+
+## [5.28.8] - 2026-10-24
+
+### Fixed
+
+- Builtin member resolution no longer follows computed member segments (ex: `window[fetch]` with a local `fetch`) or chains with unknown segments in the middle (ex: `window.myLibrary.fetch`), preventing false reports of calls that are not builtin globals. (#2070)
+
+## [5.28.7] - 2026-10-23
+
+### Fixed
+
+- Calling `Date` as a function (ex: `Date()`, `window.Date()`) during render is now reported. Unlike `new Date(arg)`, `Date(arg)` ignores its arguments and always returns the current time, so it is reported with arguments too. (#1761)
+
 ## [5.21.3] - 2026-09-29
 
 ### Removed

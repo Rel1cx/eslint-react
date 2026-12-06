@@ -1,16 +1,24 @@
-import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
-
 /**
- * Collapse a multiline JSX text string following React's whitespace rules.
+ * Collapse a JSX text string using Babel's `cleanJSXElementLiteralChild`
+ * whitespace rules.
  *
- * Mirrors Babel's `cleanJSXElementLiteralChild` algorithm:
- * 1. Split the raw text into lines.
- * 2. Find the last non-empty line.
- * 3. Trim leading spaces on non-first lines and trailing spaces on non-last lines.
- * 4. Collapse tabs into spaces.
- * 5. Append a single space after each non-last non-empty line.
- * @param text The raw JSX text string to collapse.
- * @returns The collapsed string, or `null` when the text contains only whitespace.
+ * 1. Split the input on CRLF, LF, or CR.
+ * 2. Track the last line containing a character other than a space or tab,
+ *    defaulting to the first line when there is none.
+ * 3. Replace each tab with a space.
+ * 4. Remove leading spaces from non-first lines and trailing spaces from
+ *    non-last physical lines.
+ * 5. Append a single space after each line that still has content, except the
+ *    last tracked line.
+ *
+ * This function is the module's authority for JSX whitespace semantics.
+ * `tsc --jsx` trims raw line breaks the same way, but it may emit
+ * entity-decoded line breaks (ex: `&#10;`, `&#13;`) as text children, which
+ * this cleaning removes.
+ * @param text The JSX text string to collapse (typically a decoded `JSXText.value`).
+ * @returns The collapsed string, or `null` when the collapsed result is empty
+ * (for example, for empty input or multiline input containing only spaces, tabs,
+ * and line breaks).
  * @see https://github.com/babel/babel/blob/main/packages/babel-types/src/utils/react/cleanJSXElementLiteralChild.ts
  */
 export function collapseMultilineText(text: string): string | null {
@@ -51,47 +59,4 @@ export function collapseMultilineText(text: string): string | null {
   }
 
   return str === "" ? null : str;
-}
-
-/**
- * Check if the node is whitespace padding that React would trim away during
- * rendering, that is, a `JSXText` node that cleans to nothing (see
- * {@link collapseMultilineText}) and contains a newline.
- *
- * For the looser "any whitespace-only text" check, see {@link isWhitespaceText}.
- * @param node The JSX child node to check.
- * @returns `true` if the node is purely formatting whitespace.
- */
-export function isPaddingWhitespace(node: TSESTree.JSXChild): boolean {
-  if (node.type !== AST.JSXText) return false;
-  return collapseMultilineText(node.value) == null && node.value.includes("\n");
-}
-
-/**
- * Check if the node is whitespace-only text.
- *
- * Looser variant of {@link isPaddingWhitespace}; matches every `JSXText` node
- * whose raw content is empty after trimming, regardless of newlines.
- * @param node The JSX child node to check.
- * @returns `true` if the node is a whitespace-only `JSXText`.
- */
-export function isWhitespaceText(node: TSESTree.JSXChild): boolean {
-  if (node.type !== AST.JSXText) return false;
-  return node.raw.trim() === "";
-}
-
-/**
- * Check if the node is an empty string expression (`{""}`).
- *
- * React's reconciler and SSR renderer explicitly skip empty strings, producing no
- * DOM node, so such expressions are treated as non-rendered children, same as
- * whitespace padding.
- * @param node The JSX child node to check.
- * @returns `true` if the node is a `{""}` expression container.
- */
-export function isEmptyStringExpression(node: TSESTree.JSXChild): boolean {
-  if (node.type !== AST.JSXExpressionContainer) return false;
-  const expr = node.expression;
-  if (expr.type !== AST.Literal) return false;
-  return expr.value === "";
 }

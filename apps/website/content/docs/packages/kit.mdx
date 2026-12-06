@@ -5,6 +5,7 @@ description: ESLint React's toolkit for building custom React rules with JavaScr
 
 import { BskyPost } from "@/components/BskyPost";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
+import { Callout } from "fumadocs-ui/components/callout";
 
 <Callout type="warn">
   This module is currently in **beta**. APIs may change in future releases.
@@ -281,8 +282,8 @@ Factory functions (context pre-bound):
 
 | Predicate | Signature                        | Description                                                                  |
 | --------- | -------------------------------- | ---------------------------------------------------------------------------- |
-| `API`     | `(apiName) -> (node) -> boolean` | Factory: creates a predicate for a React API identifier. (context pre-bound) |
-| `APICall` | `(apiName) -> (node) -> boolean` | Factory: creates a predicate for a React API call. (context pre-bound)       |
+| `API`     | `(apiName) -> (node) -> boolean` | Factory: creates a predicate for an API identifier. (context pre-bound)      |
+| `APICall` | `(apiName) -> (node) -> boolean` | Factory: creates a predicate for an API call. (context pre-bound)            |
 
 All React API predicates and factories have `context` pre-bound — no need to pass the rule context manually:
 
@@ -356,7 +357,7 @@ hint.component.DoNotIncludeFunctionDefinedAsObjectMethod;
 hint.component.DoNotIncludeFunctionDefinedAsClassMethod;
 hint.component.DoNotIncludeFunctionDefinedAsArrayMapCallback;
 hint.component.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback;
-// … and more (inherits all JsxDetectionHint flags)
+// … and more (inherits all JSXDetectionHint flags)
 ```
 
 **Customization example:**
@@ -540,7 +541,7 @@ function version(major = "19"): RuleFunction {
     import eslintReactKit, { type RuleFunction, merge } from "@eslint-react/kit";
     import type { TSESTree } from "@typescript-eslint/types";
 
-    function isJsxLike(node: TSESTree.Node | null): boolean {
+    function isJSXLike(node: TSESTree.Node | null): boolean {
       if (node == null) return false;
       return node.type === "JSXElement" || node.type === "JSXFragment";
     }
@@ -586,7 +587,7 @@ function version(major = "19"): RuleFunction {
               for (const { rets } of funcs) {
                 for (const ret of rets) {
                   if (ret == null) continue;
-                  if (!isJsxLike(ret)) continue;
+                  if (!isJSXLike(ret)) continue;
                   const stmt = ast.findParent(ret, (n) => n.type === "TryStatement");
                   if (stmt != null && !reported.has(stmt)) {
                     context.report({
@@ -684,6 +685,6 @@ function version(major = "19"): RuleFunction {
 
 ## Resources
 
-- [AST Explorer](https://ast-explorer.dev/#eNpNkE9PwzAMxb+K5dMmDbiXrQeQOCIEEqdcQuqJjDSpEncCVf3u2Al/donk3/Pzi71gwA5P9myLy35i3OEkgL8mauCKSvBRuRPuxyllhmeyjuGY0wgGsxYGb000UX1wNzOn+JTTVOAAi4kA7t2HIVPsmvW6vo9pIHEBpHgfvPvoYLOFQw/n5Afha514nKNjn+LP1M3yNwvW7jJq25Iy8Zwj7N+qAvqhg8FWGeyXX/e6v2mw1ygTZcEkC9YZBsmN9pVykWCDnYBgmYpsufvXH8hKFBVtqDYVTuVTa84z1VZlcrTgaXjh7PVQTVVRYldcvwGs9YT5) - A tool for exploring the abstract syntax tree (AST) of JavaScript code, which is essential for writing custom rules.
+- [AST Explorer](https://ast-explorer.dev/#eNpVUctOwzAQ/JWVD6iVCtxDEiQQiAMvAeLkS+pshINjR/amAgX/O+u4UPVieWd2Z9bjWRhRiL7ZNUF5PZLYiJEB+h4xA6cYjLYJV4zrYXSe4AUbRdB5N4AUPhVSXEgrbZqDq4nI2WfvxgAVzNICqA9tWo+2yKNny/noWuQpAGevjVafBazWUNWwc7plPC6KytlAe0lW6yarSPM1I6sZPHabf32IxZH9CSwNlwff7mnbo6Ly7u3hPnfeGBzQEvyAnYypIa7zzh5p8hbKbfZOT6ukyJUUSbaa+Yj1/Ocey/NM1/v1OTXHqS1yUqAamnf0gdeXomDANISBo9sc+Fts2BVDaljGEtGHr1STn3BpTRj/hNHYvpLXKf3MJjKytYi/+VeiPQ==) - A tool for exploring the abstract syntax tree (AST) of JavaScript code, which is essential for writing custom rules.
 - [ESLint Developer Guide](https://eslint.org/docs/latest/extend/custom-rules) - Official ESLint documentation for creating custom rules.
 - [Using the TypeScript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API#type-checker-apis) - TypeScript compiler API documentation for working with type information in custom rules.

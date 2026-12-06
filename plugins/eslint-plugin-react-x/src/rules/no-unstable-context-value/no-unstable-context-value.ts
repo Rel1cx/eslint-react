@@ -2,10 +2,10 @@ import { createRule } from "@/utils/create-rule";
 import { Check, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
 import { type RuleContext, type RuleFeature, type RuleListener, merge } from "@eslint-react/eslint";
-import { getElementFullType } from "@eslint-react/jsx";
+import { getElementSelfType, isPlainAttribute } from "@eslint-react/jsx";
 import { getSettingsFromContext } from "@eslint-react/shared";
 import { type ObjectType, resolveObjectType } from "@eslint-react/var";
-import { getOrInsertComputed, hasProperty } from "@local/eff";
+import { getOrInsertComputed } from "@local/eff";
 import { AST_NODE_TYPES as AST } from "@typescript-eslint/types";
 import { compare } from "compare-versions";
 import { getHumanReadableKind, isContextName } from "./lib";
@@ -20,7 +20,8 @@ export default createRule<[], MessageID>({
   meta: {
     type: "problem",
     docs: {
-      description: "Prevents non-stable values (i.e., object literals) from being used as a value for 'Context.Provider'.",
+      description:
+        "Prevents non-stable values (i.e., object literals) from being used as a value for 'Context.Provider' or the '<Context>' shorthand in React 19 and above.",
     },
     messages: {
       "unstable-context-value":
@@ -44,26 +45,19 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
     visitor,
     {
       JSXOpeningElement(node) {
-        const fullName = getElementFullType(node.parent);
-        const selfName = fullName.split(".").at(-1);
-        if (selfName == null) return;
+        const selfName = getElementSelfType(node.parent);
+        if (selfName === "") return;
         if (!isContextName(selfName, isReact18OrBelow)) return;
         const enclosingFunction = Traverse.findParent(node, Check.isFunction);
         if (enclosingFunction == null) return;
         if (compilationMode === "annotation" && core.isFunctionHasDirective(enclosingFunction, "use memo")) return;
-        const attribute = node
-          .attributes
-          .find((attribute) =>
-            attribute.type === AST.JSXAttribute
-            && attribute.name.name === "value"
-          );
-        if (attribute == null || !hasProperty(attribute, "value")) return;
-        const value = attribute.value;
-        if (value?.type !== AST.JSXExpressionContainer) return;
-        const valueExpression = value.expression;
+        const attribute = node.attributes.findLast(isPlainAttribute("value"));
+        if (attribute?.type !== AST.JSXAttribute) return;
+        if (attribute.value?.type !== AST.JSXExpressionContainer) return;
+        const valueExpression = attribute.value.expression;
         const construction = resolveObjectType(context, valueExpression);
         if (construction == null) return;
-        if (core.isHookCall(construction.node)) {
+        if (construction.node.type === AST.CallExpression && core.isHookCall(construction.node)) {
           return;
         }
         getOrInsertComputed(constructions, enclosingFunction, () => []).push(construction);

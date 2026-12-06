@@ -2,14 +2,14 @@
 /* eslint-disable perfectionist/sort-objects */
 import { Check, Extract, type TSESTreeDirective, type TSESTreeFunction, Traverse } from "@eslint-react/ast";
 import type { RuleContext } from "@eslint-react/eslint";
+import { isCreateElementChildrenArgument } from "@eslint-react/jsx";
 import { RE_COMPONENT_NAME, RE_COMPONENT_NAME_LOOSE } from "@eslint-react/shared";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { isCreateElementCall, isForwardRefCall, isMemoCall } from "./api";
 import { isRenderMethodCallback } from "./class-component";
-import { isCreateElementChildrenArgument } from "./create-element";
 import { type FunctionID, type FunctionInitPath, getFunctionId, isFunctionHasCallInInitPath } from "./function";
 import type { HookCall } from "./hook";
-import { JsxDetectionHint } from "./jsx";
+import { JSXDetectionHint } from "./jsx";
 import type { SemanticNode } from "./semantic";
 
 // #region Types
@@ -26,7 +26,7 @@ export interface FunctionComponentSemanticNode extends SemanticNode {
   node: TSESTreeFunction;
   /** Flags describing the component's characteristics. */
   flag: bigint;
-  /** Hint for how the component was detected. */
+  /** Detection hints configured by the caller when collecting this component; identical for every component collected under the same settings. */
   hint: bigint;
   /** List of expressions returned by the component. */
   rets: TSESTree.ReturnStatement["argument"][];
@@ -58,9 +58,15 @@ export interface FunctionComponentSemanticNode extends SemanticNode {
 export const FunctionComponentFlag = {
   /** No flags set. */
   None: 0n,
-  /** Indicates the component is a pure component (ex: extends PureComponent). */
+  /**
+   * Indicates the component is a pure component.
+   * @deprecated This flag is never set; purity of class components (`extends PureComponent`) is not tracked here.
+   */
   PureComponent: 1n << 0n,
-  /** Indicates the component creates elements using `createElement` instead of JSX. */
+  /**
+   * Indicates the component creates elements using `createElement` instead of JSX.
+   * @deprecated This flag is never set; createElement usage is not tracked here.
+   */
   CreateElement: 1n << 1n,
   /** Indicates the component is memoized (ex: React.memo). */
   Memo: 1n << 2n,
@@ -91,8 +97,7 @@ export function getFunctionComponentFlagFromInitPath(initPath: FunctionComponent
  * @param node The node to check.
  * @returns `true` if the node is a call expression for a component wrapper.
  */
-export function isFunctionComponentWrapperCall(context: RuleContext, node: TSESTree.Node) {
-  if (node.type !== AST.CallExpression) return false;
+export function isFunctionComponentWrapperCall(context: RuleContext, node: TSESTree.CallExpression) {
   return isMemoCall(context, node) || isForwardRefCall(context, node);
 }
 
@@ -102,11 +107,16 @@ export function isFunctionComponentWrapperCall(context: RuleContext, node: TSEST
  * @param node The node to check.
  * @returns `true` if the node is a callback function passed to a component wrapper.
  */
-export function isFunctionComponentWrapperCallback(context: RuleContext, node: TSESTree.Node) {
-  if (!Check.isFunction(node)) return false;
+export function isFunctionComponentWrapperCallback(context: RuleContext, node: TSESTreeFunction) {
+  let argument: TSESTree.Node = node;
   let parent = node.parent;
-  while (Check.isTypeExpression(parent)) parent = parent.parent;
+  while (Check.isTypeExpression(parent)) {
+    argument = parent;
+    parent = parent.parent;
+  }
   if (parent.type !== AST.CallExpression) return false;
+  // Only the first argument is the render callback: memo(Component, propsAreEqual?), forwardRef(render).
+  if (parent.arguments[0] !== argument) return false;
   return isFunctionComponentWrapperCall(context, parent);
 }
 
@@ -116,6 +126,9 @@ export function isFunctionComponentWrapperCallback(context: RuleContext, node: T
 
 /**
  * Get function component identifier from `const Component = memo(() => {});`.
+ * Only the first argument of a component wrapper is treated as the wrapped
+ * component; later arguments (ex: memo's propsAreEqual comparator) do not
+ * inherit the surrounding binding.
  * @param context The rule context.
  * @param node The AST node to get the function component identifier from.
  * @internal
@@ -123,16 +136,23 @@ export function isFunctionComponentWrapperCallback(context: RuleContext, node: T
 export function getFunctionComponentId(context: RuleContext, node: TSESTreeFunction): FunctionID {
   const functionId = getFunctionId(node);
   if (functionId != null) return functionId;
-  let parent = node.parent;
-  while (Check.isTypeExpression(parent)) parent = parent.parent;
+  let parent: TSESTree.Node = node.parent;
+  let child: TSESTree.Node = node;
+  while (Check.isTypeExpression(parent)) {
+    child = parent;
+    parent = parent.parent;
+  }
   switch (true) {
     case parent.type === AST.CallExpression
+      && parent.arguments[0] === child
       && isFunctionComponentWrapperCall(context, parent)
       && parent.parent.type === AST.VariableDeclarator:
       return parent.parent.id;
     case parent.type === AST.CallExpression
+      && parent.arguments[0] === child
       && isFunctionComponentWrapperCall(context, parent)
       && parent.parent.type === AST.CallExpression
+      && parent.parent.arguments[0] === parent
       && isFunctionComponentWrapperCall(context, parent.parent)
       && parent.parent.parent.type === AST.VariableDeclarator:
       return parent.parent.parent.id;
@@ -193,7 +213,7 @@ export type FunctionComponentDetectionHint = bigint;
  * Hints for component collector.
  */
 export const FunctionComponentDetectionHint = {
-  ...JsxDetectionHint,
+  ...JSXDetectionHint,
 
   /** Exclude functions defined as class methods from component detection. */
   DoNotIncludeFunctionDefinedAsClassMethod: 1n << 11n,
@@ -204,14 +224,17 @@ export const FunctionComponentDetectionHint = {
 
   /** Exclude functions defined as array expression elements from component detection. */
   DoNotIncludeFunctionDefinedAsArrayExpressionElement: 1n << 14n,
-  /** Exclude functions defined as array pattern elements from component detection. */
+  /**
+   * Exclude functions defined as array pattern elements or as their default values from
+   * component detection (ex: `const [Nav = () => {}] = arr`).
+   */
   DoNotIncludeFunctionDefinedAsArrayPatternElement: 1n << 15n,
 
-  /** Exclude functions defined as array flatMap callbacks from component detection. */
+  /** Exclude functions defined as array flatMap callbacks (named or anonymous) from component detection. */
   DoNotIncludeFunctionDefinedAsArrayFlatMapCallback: 1n << 16n,
-  /** Exclude functions defined as array map callbacks from component detection. */
+  /** Exclude functions defined as array map callbacks (named or anonymous) from component detection. */
   DoNotIncludeFunctionDefinedAsArrayMapCallback: 1n << 17n,
-  /** Exclude functions defined as arbitrary call expression callbacks from component detection. */
+  /** Exclude anonymous functions defined as arbitrary call expression callbacks from component detection. */
   DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback: 1n << 18n,
 } as const;
 
@@ -219,19 +242,19 @@ export const FunctionComponentDetectionHint = {
  * Default component detection hint.
  */
 export const DEFAULT_COMPONENT_DETECTION_HINT = 0n
-  | FunctionComponentDetectionHint.DoNotIncludeJsxWithBigIntValue
-  | FunctionComponentDetectionHint.DoNotIncludeJsxWithBooleanValue
-  | FunctionComponentDetectionHint.DoNotIncludeJsxWithNumberValue
-  | FunctionComponentDetectionHint.DoNotIncludeJsxWithStringValue
-  | FunctionComponentDetectionHint.DoNotIncludeJsxWithUndefinedValue
+  | FunctionComponentDetectionHint.DoNotIncludeJSXWithBigIntValue
+  | FunctionComponentDetectionHint.DoNotIncludeJSXWithBooleanValue
+  | FunctionComponentDetectionHint.DoNotIncludeJSXWithNumberValue
+  | FunctionComponentDetectionHint.DoNotIncludeJSXWithStringValue
+  | FunctionComponentDetectionHint.DoNotIncludeJSXWithUndefinedValue
   | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback
   | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArrayExpressionElement
   | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArrayFlatMapCallback
   | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArrayMapCallback
   | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArrayPatternElement
-  | FunctionComponentDetectionHint.RequireAllArrayElementsToBeJsx
-  | FunctionComponentDetectionHint.RequireBothBranchesOfConditionalExpressionToBeJsx
-  | FunctionComponentDetectionHint.RequireBothSidesOfLogicalExpressionToBeJsx;
+  | FunctionComponentDetectionHint.RequireAllArrayElementsToBeJSX
+  | FunctionComponentDetectionHint.RequireBothBranchesOfConditionalExpressionToBeJSX
+  | FunctionComponentDetectionHint.RequireBothSidesOfLogicalExpressionToBeJSX;
 
 /**
  * Check if the function node is a valid React component definition.
@@ -252,6 +275,12 @@ export function isFunctionComponentDefinition(context: RuleContext, node: TSESTr
   // 3. Check immediate contextual exclusions
   if (isRenderMethodCallback(node)) return false;
   if (isCreateElementChildrenArgument(context, node)) return false;
+  // A function in a non-first argument position of a component wrapper is a
+  // configuration callback (ex: memo's propsAreEqual), never the wrapped
+  // component. This is structural, so it applies regardless of detection hints.
+  if (Check.isCallExpression(parent) && isFunctionComponentWrapperCall(context, parent) && !isFunctionComponentWrapperCallback(context, node)) {
+    return false;
+  }
 
   // 4. Apply contextual exclusions via hints
   const [parentCallee, parentCalleeName] = parent.type === AST.CallExpression ? [Extract.unwrap(parent.callee), Extract.getCalleeName(parent)] : [null, null];
@@ -269,7 +298,11 @@ export function isFunctionComponentDefinition(context: RuleContext, node: TSESTr
       && parent.type === AST.PropertyDefinition:
       if (hint & FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsClassProperty) return false;
       break;
-    case parent.type === AST.ArrayPattern:
+    // Functions can appear in an array pattern as an element default, which puts
+    // them under an `AssignmentPattern` (ex: `const [Nav = () => {}] = arr`), or
+    // as a direct element in parser-accepted-but-invalid destructuring
+    // assignments (ex: `[() => {}] = arr`), so cover both shapes.
+    case parent.type === AST.ArrayPattern || Check.isArrayPatternElementDefault(parent):
       if (hint & FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArrayPatternElement) return false;
       break;
     case parent.type === AST.ArrayExpression:
@@ -278,6 +311,9 @@ export function isFunctionComponentDefinition(context: RuleContext, node: TSESTr
     case parentCallee != null
       && parentCallee.type === AST.MemberExpression
       && parentCalleeName === "map":
+      // Unlike the arbitrary-call case below, map callbacks are excluded even when named:
+      // `items.map(function Item() { ... })` is the common render-list pattern, and downstream
+      // rules (e.g. no-nested-component-definitions) rely on this hint to allow it.
       if (hint & FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArrayMapCallback) return false;
       break;
     case parentCallee != null
@@ -294,14 +330,15 @@ export function isFunctionComponentDefinition(context: RuleContext, node: TSESTr
   }
 
   // 5. Exclude inline JSX callbacks (event handlers, render props)
+  // Ordered by observed nearest-ancestor frequency (most frequent first).
   const significantParent = Traverse.findParent(
     node,
     Check.isOneOf([
-      AST.JSXExpressionContainer,
       AST.ArrowFunctionExpression,
-      AST.FunctionExpression,
       AST.Property,
+      AST.FunctionExpression,
       AST.ClassBody,
+      AST.JSXExpressionContainer,
     ]),
   );
 

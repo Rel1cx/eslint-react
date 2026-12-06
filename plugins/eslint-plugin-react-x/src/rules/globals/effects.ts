@@ -1,12 +1,11 @@
 import { Check, type TSESTreeFunction } from "@eslint-react/ast";
-import type { RuleContext } from "@eslint-react/eslint";
+import { type RuleContext, getText } from "@eslint-react/eslint";
 import type { TSESTree } from "@typescript-eslint/types";
 import type { CallEdgeFact, GlobalsFacts } from "./collect";
-import { resolveToFunction } from "./helpers";
-import { isGlobalVariable, resolveGlobalOrigin } from "./origins";
+import { isGlobalVariable, resolveGlobalOrigin, resolveToFunction } from "./origins";
 
 export type GlobalMutationEffect = {
-  kind: "global" | "method" | "property";
+  kind: "global" | "global-property" | "global-array-method";
   name: string;
   method: string | null;
   node: TSESTree.Node;
@@ -28,8 +27,7 @@ export function inferGlobalMutations(context: RuleContext, facts: GlobalsFacts):
 
   for (const write of facts.writes) {
     if (Check.isIdentifier(write.target)) {
-      // Reassigning a local alias changes only the local binding. Alias
-      // provenance matters only when mutating a property of the aliased value.
+      // Reassigning a local alias changes only the local binding. Alias provenance matters only when mutating a property of the aliased value.
       if (!isGlobalVariable(context, write.target)) continue;
       pushEffect(write.enclosingFunction, {
         kind: "global",
@@ -42,8 +40,8 @@ export function inferGlobalMutations(context: RuleContext, facts: GlobalsFacts):
     const origin = resolveGlobalOrigin(context, write.target.object);
     if (origin == null) continue;
     pushEffect(write.enclosingFunction, {
-      kind: "property",
-      name: context.sourceCode.getText(write.target),
+      kind: "global-property",
+      name: getText(context, write.target),
       method: null,
       node: write.node,
     });
@@ -53,7 +51,7 @@ export function inferGlobalMutations(context: RuleContext, facts: GlobalsFacts):
     const origin = resolveGlobalOrigin(context, call.receiver);
     if (origin == null) continue;
     pushEffect(call.enclosingFunction, {
-      kind: "method",
+      kind: "global-array-method",
       name: origin.name,
       method: call.method,
       node: call.node,

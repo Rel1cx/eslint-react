@@ -290,8 +290,40 @@ ruleTester.run(RULE_NAME, rule, {
       errors: [{ messageId: "default" }],
     },
     // -------------------------------------------------------------------------
+    // `Date` called as a function (without `new`)
+    // -------------------------------------------------------------------------
+    {
+      code: tsx`
+        function Component() {
+          const now = Date();
+          return <div>{now}</div>;
+        }
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    // Unlike `new Date(arg)`, `Date(arg)` ignores its arguments and returns the current time
+    {
+      code: tsx`
+        function Component() {
+          const now = Date("2020-01-01");
+          return <div>{now}</div>;
+        }
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    {
+      code: tsx`
+        function Component() {
+          const now = window.Date();
+          return <div>{now}</div>;
+        }
+      `,
+      errors: [{ messageId: "default" }],
+    },
+    // -------------------------------------------------------------------------
     // Impure constructor calls in function components
     // -------------------------------------------------------------------------
+    // `Date` is a member of IMPURE_CTORS, so `new Date()` during render is flagged
     {
       code: tsx`
         function Component() {
@@ -738,8 +770,7 @@ ruleTester.run(RULE_NAME, rule, {
     // -------------------------------------------------------------------------
     // -------------------------------------------------------------------------
     // NewExpression with type expressions wrapping the callee
-    // (getUnderlyingExpression unwraps TSAsExpression, TSNonNullExpression,
-    //  TSSatisfiesExpression, and nested type expressions)
+    // (getUnderlyingExpression unwraps TSAsExpression, TSNonNullExpression, TSSatisfiesExpression, and nested type expressions)
     // -------------------------------------------------------------------------
     {
       code: tsx`
@@ -799,8 +830,7 @@ ruleTester.run(RULE_NAME, rule, {
     },
     // -------------------------------------------------------------------------
     // CallExpression with type expressions wrapping the callee
-    // (getUnderlyingExpression unwraps TSAsExpression, TSNonNullExpression,
-    //  TSSatisfiesExpression, and nested type expressions)
+    // (getUnderlyingExpression unwraps TSAsExpression, TSNonNullExpression, TSSatisfiesExpression, and nested type expressions)
     // -------------------------------------------------------------------------
     {
       code: tsx`
@@ -955,6 +985,17 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "default" }],
     },
+    // A property default does not hide the destructured member-function alias
+    {
+      code: tsx`
+        function Component() {
+          const { random: rand = Math.random } = Math;
+          const id = rand();
+          return <div key={id}>Content</div>;
+        }
+      `,
+      errors: [{ messageId: "default" }],
+    },
     // Intermediate catalog objects are followed: window.Math.random is Math.random
     {
       code: tsx`
@@ -995,6 +1036,22 @@ ruleTester.run(RULE_NAME, rule, {
           const now = performance.now();
           const rand = Math.random();
           return <Foo date={date} now={now} rand={rand} />;
+        }
+      `,
+      errors: [
+        { messageId: "default" },
+        { messageId: "default" },
+        { messageId: "default" },
+      ],
+    },
+    // Ported from react/compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/error.invalid-new-date-in-render.js
+    {
+      code: tsx`
+        function Component() {
+          const date = new Date();
+          const time = new Date().getTime();
+          const year = new Date().getFullYear();
+          return <Foo date={date} time={time} year={year} />;
         }
       `,
       errors: [
@@ -1618,8 +1675,8 @@ ruleTester.run(RULE_NAME, rule, {
       code: tsx`
         function Component() {
           function fetch() { return "mock"; }
-          const result = fetch();
-          return <div>{result}</div>;
+          const fact = fetch();
+          return <div>{fact}</div>;
         }
       `,
     },
@@ -1640,6 +1697,25 @@ ruleTester.run(RULE_NAME, rule, {
         function Component() {
           const id = foo.Math.random();
           return <div>{id}</div>;
+        }
+      `,
+    },
+    // Unknown segments in the middle stop the resolution
+    {
+      code: tsx`
+        function Component() {
+          window.myLibrary.fetch("x");
+          return null;
+        }
+      `,
+    },
+    // Computed member segments are not resolved
+    {
+      code: tsx`
+        function Component() {
+          const fetch = "String";
+          window[fetch](1);
+          return null;
         }
       `,
     },
@@ -1756,8 +1832,7 @@ ruleTester.run(RULE_NAME, rule, {
       `,
     },
     // -------------------------------------------------------------------------
-    // Server Components: async function components in modules without a
-    // `use client` directive render once per request on the server
+    // Server Components: async function components in modules without a `use client` directive render once per request on the server
     // -------------------------------------------------------------------------
     {
       code: tsx`
@@ -1780,6 +1855,15 @@ ruleTester.run(RULE_NAME, rule, {
         export default async function Page() {
           const session = cookieStore.get("session");
           return <div>{session?.value}</div>;
+        }
+      `,
+    },
+    // `Map` is not in IMPURE_CTORS (it only appeared in the removed PURE_CTORS list), so constructing it during render is not flagged
+    {
+      code: tsx`
+        function Component() {
+          const cache = new Map();
+          return <div>{cache.size}</div>;
         }
       `,
     },

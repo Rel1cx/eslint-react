@@ -5,6 +5,44 @@ All notable changes to the `react-web-api/no-leaked-fetch` rule will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.2] - 2026-11-12
+
+### Fixed
+
+- Calls that are not the global `fetch` are no longer checked: a bare `fetch(...)` whose name is bound by an enclosing scope (ex: a local `function fetch() {}`) and member calls on non-global objects (ex: `api.fetch(...)`) are now ignored, while `window.fetch(...)`, `globalThis.fetch(...)`, and `self.fetch(...)` are still recognized.
+
+### Changed
+
+- Aligned the rule's code style with the `react-x` plugin conventions (flat file layout without regions, JSDoc-documented helpers, plain listener keys); no behavior change.
+
+## [5.30.0] - 2026-11-10
+
+### Fixed
+
+- A `signal` option whose key is a string literal or simple template literal (computed or not, ex: `{ "signal": ctrl.signal }` or `{ ["signal"]: ctrl.signal }`) is now recognized, so the fetch pairs with its abort cleanup instead of reporting a missing `AbortController`.
+
+### Changed
+
+- Inlined `signal` property lookup after the shared AST helper was removed; no behavior change.
+
+## [5.27.1] - 2026-10-15
+
+### Fixed
+
+- An effect cleanup is now recognized when the `useEffect` call itself is nested in an outer `return` (ex: a custom hook ending in `return useEffect(() => () => { ... })` or `return cond ? useEffect(() => ...) : null`), so fetches aborted in such cleanups are no longer reported. (#2039)
+
+## [5.27.0] - 2026-10-15
+
+### Fixed
+
+- An effect setup wrapped in a type expression (ex: `useEffect((() => { fetch("/api/user"); }) as any, [])`) is now recognized as a setup callback, so the `fetch` inside is checked for an abort signal; previously it was silently skipped. (#2038)
+
+## [5.24.7] - 2026-10-07
+
+### Fixed
+
+- Signal alias chains are now resolved recursively (e.g. `const s = controller.signal; const signal = s; fetch(url, { signal })`), so a fetch whose signal reaches its controller through multiple aliases correctly pairs with the cleanup's `abort` call, fixing false positives. Resolution is cycle-safe: self-referential alias loops (e.g. `let a = b; let b = a;`) no longer risk hanging and fall back to reporting. As a side effect, a parameter signal (e.g. from `useAbortableEffect`) passed through a local alias is now recognized as well. Closes #1997.
+
 ## [5.21.1] - 2026-09-28
 
 ### Fixed

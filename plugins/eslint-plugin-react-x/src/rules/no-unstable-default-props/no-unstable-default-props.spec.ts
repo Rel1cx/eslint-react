@@ -244,6 +244,24 @@ ruleTester.run(RULE_NAME, rule, {
         messageId: "default",
       }],
     },
+    // A class declaration in the component scope is a per-render construction.
+    // The rule reports the kind of the default-value expression itself, which here is the identifier referencing the class.
+    {
+      code: tsx`
+        function Component(props) {
+          class Foo {}
+          const { foo = Foo } = props;
+          return <div>{foo}</div>;
+        }
+      `,
+      errors: [{
+        data: {
+          kind: "identifier",
+          propName: "foo",
+        },
+        messageId: MESSAGE_ID,
+      }],
+    },
   ],
   valid: [
     tsx`
@@ -368,6 +386,19 @@ ruleTester.run(RULE_NAME, rule, {
             k = Boolean(window.name)
         }) => {
             return null
+        }
+      `,
+      settings: {
+        "react-x": {
+          compilationMode: "annotation",
+        },
+      },
+    },
+    {
+      code: tsx`
+        const Boolean = (value: unknown) => !!value;
+        function App({ foo = Boolean({}) }) {
+          return null
         }
       `,
       settings: {

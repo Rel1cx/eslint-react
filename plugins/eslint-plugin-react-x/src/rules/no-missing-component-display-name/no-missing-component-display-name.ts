@@ -12,7 +12,7 @@ export default createRule<[], MessageID>({
   meta: {
     type: "suggestion",
     docs: {
-      description: "Enforces that all components have a 'displayName' that can be used in DevTools.",
+      description: "Enforces that anonymous components wrapped in 'memo' or 'forwardRef' have a 'displayName' that can be used in DevTools.",
     },
     messages: {
       default: "Add missing 'displayName' for component.",
@@ -38,7 +38,6 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
       "Program:exit"(program) {
         for (const { displayName, flag, node } of api.getAllComponents(program)) {
           const id = core.getFunctionId(node);
-          // Check if the component is wrapped with `forwardRef` or `memo`
           const isMemoOrForwardRef = (flag & (core.FunctionComponentFlag.ForwardRef | core.FunctionComponentFlag.Memo)) > 0n;
           // If the component is a named function, it has an implicit displayName
           if (id != null) {
@@ -48,7 +47,6 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
           if (!isMemoOrForwardRef) {
             continue;
           }
-          // If the component has no displayName, report an error
           if (displayName == null) {
             context.report({
               messageId: "default",

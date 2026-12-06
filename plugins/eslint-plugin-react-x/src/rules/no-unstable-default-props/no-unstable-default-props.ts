@@ -5,7 +5,7 @@ import { type RuleContext, type RuleFeature, type RuleListener, merge } from "@e
 import { getSettingsFromContext, toRegExp } from "@eslint-react/shared";
 import { resolveObjectType } from "@eslint-react/var";
 import { getOrInsertComputed } from "@local/eff";
-import { AST_NODE_TYPES as AST, TSESTree } from "@typescript-eslint/types";
+import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import { match } from "ts-pattern";
 import { type ObjectDestructuringVariableDeclarator, SEL_OBJECT_DESTRUCTURING_VARIABLE_DECLARATOR, getHumanReadableKind } from "./lib";
@@ -19,32 +19,27 @@ export type MessageID = "default";
 type Options = readonly [
   {
     safeDefaultProps?: readonly string[];
-  },
+  }?,
 ];
 
-const defaultOptions = [
-  {
-    safeDefaultProps: [],
-  },
-] as const satisfies Options;
-
-const schema = [
+const schema: [JSONSchema4] = [
   {
     type: "object",
     additionalProperties: false,
     properties: {
       safeDefaultProps: {
         type: "array",
+        description: "Property names or patterns that are safe to use as default props.",
         items: { type: "string" },
       },
     },
   },
-] satisfies [JSONSchema4];
+];
 
 export default createRule<Options, MessageID>({
   meta: {
     type: "problem",
-    defaultOptions: [...defaultOptions],
+    defaultOptions: [{}],
     docs: {
       description: "Prevents using referential-type values as default props in object destructuring.",
     },
@@ -57,17 +52,24 @@ export default createRule<Options, MessageID>({
   create,
 });
 
-export function create(context: RuleContext<MessageID, Options>, [options]: Options): RuleListener {
+export function create(context: RuleContext<MessageID, Options>): RuleListener {
+  const options = context.options[0] ?? {};
+  const safeDefaultProps = options.safeDefaultProps ?? [];
+
   const { compilationMode } = getSettingsFromContext(context);
   if (compilationMode === "infer" || compilationMode === "all") return {};
   if (compilationMode === "annotation" && context.sourceCode.ast.body.some((stmt) => Check.isDirective(stmt, "use memo"))) return {};
   const { api, visitor } = core.getFunctionComponentCollector(context);
 
   const declarators = new WeakMap<TSESTreeFunction, ObjectDestructuringVariableDeclarator[]>();
-  const { safeDefaultProps = [] } = options;
   const safePatterns = safeDefaultProps.map((s) => toRegExp(s));
 
   return merge(visitor, {
+    [SEL_OBJECT_DESTRUCTURING_VARIABLE_DECLARATOR](node: ObjectDestructuringVariableDeclarator) {
+      const enclosingFunction = Traverse.findParent(node, Check.isFunction);
+      if (enclosingFunction == null) return;
+      getOrInsertComputed(declarators, enclosingFunction, () => []).push(node);
+    },
     "Program:exit"(program) {
       for (const { node: component } of api.getAllComponents(program)) {
         const { params } = component;
@@ -84,7 +86,7 @@ export function create(context: RuleContext<MessageID, Options>, [options]: Opti
           })
           .otherwise(() => []);
         for (const prop of properties) {
-          if (prop.type !== AST.Property || prop.value.type !== AST.AssignmentPattern) {
+          if (prop.type !== AST.Property || !Check.isObjectPatternElementDefault(prop.value)) {
             continue;
           }
           const { value } = prop;
@@ -93,7 +95,7 @@ export function create(context: RuleContext<MessageID, Options>, [options]: Opti
           if (construction == null) {
             continue;
           }
-          if (core.isHookCall(construction.node)) {
+          if (construction.node.type === AST.CallExpression && core.isHookCall(construction.node)) {
             continue;
           }
           if (safePatterns.length > 0) {
@@ -120,11 +122,6 @@ export function create(context: RuleContext<MessageID, Options>, [options]: Opti
           });
         }
       }
-    },
-    [SEL_OBJECT_DESTRUCTURING_VARIABLE_DECLARATOR](node: ObjectDestructuringVariableDeclarator) {
-      const enclosingFunction = Traverse.findParent(node, Check.isFunction);
-      if (enclosingFunction == null) return;
-      getOrInsertComputed(declarators, enclosingFunction, () => []).push(node);
     },
   });
 }

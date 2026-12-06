@@ -20,18 +20,18 @@ each time the predicate is called.
 **Example** (Checking any predicate)
 
 ```ts
-import { Predicate } from "effect";
+import { isNumber, isString, some } from "@local/eff";
 
-const anyCheck = Predicate.some([Predicate.isString, Predicate.isNumber]);
+const anyCheck = some([isString, isNumber]);
 
 anyCheck("ok"); // => true
 ```
 
 ## Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `A`            |
+| Type Parameter                    |
+| --------------------------------- |
+| <a id="type-parameter-a"></a> `A` |
 
 ## Parameters
 

@@ -2,18 +2,16 @@ import { createRule } from "@/utils/create-rule";
 import { Check, Extract } from "@eslint-react/ast";
 import * as core from "@eslint-react/core";
 import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
+import { parseCreateElementCall } from "@eslint-react/jsx";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import type { ReportDescriptor } from "@typescript-eslint/utils/ts-eslint";
-import { getIdentifiersFromBinaryExpression, isArrayIndexReference } from "./lib";
+import { KNOWN_COERCION_FUNCTIONS, getIdentifiersFromBinaryExpression, isArrayIndexReference } from "./lib";
 
 export const RULE_NAME = "no-array-index-key";
 
 export const RULE_FEATURES = [] as const satisfies RuleFeature[];
 
 export type MessageID = "default";
-
-/** Global functions that convert their first argument while preserving its identity as a key. */
-const COERCION_FUNCTIONS = new Set(["Number", "String"]);
 
 export default createRule<[], MessageID>({
   meta: {
@@ -31,20 +29,20 @@ export default createRule<[], MessageID>({
 });
 
 export function create(context: RuleContext<MessageID, []>): RuleListener {
-  type Descriptor = ReportDescriptor<MessageID> & { node: TSESTree.Node };
-
-  // Checks if a given node is an identifier that resolves to an array index parameter
-  function isArrayIndex(node: TSESTree.Node): node is TSESTree.Identifier {
-    return Check.isIdentifier(node) && isArrayIndexReference(context, node);
+  function isArrayIndex(node: TSESTree.Node | null | undefined): node is TSESTree.Identifier {
+    return node != null && Check.isIdentifier(node) && isArrayIndexReference(context, node);
   }
 
-  // Gets the props object of a `createElement` or `cloneElement` call
+  /**
+   * Gets the props object from a `createElement` or `cloneElement` call.
+   * @param node The call expression to inspect.
+   * @returns The props object, or `null` if the call is not one of those APIs or has no object props.
+   */
   function getPropsObject(node: TSESTree.CallExpression): TSESTree.ObjectExpression | null {
-    const props = node.arguments[1];
-    if (core.isCreateElementCall(context, node)) {
-      return core.getCreateElementPropsObject(context, node);
-    }
+    const call = parseCreateElementCall(context, node);
+    if (call != null) return call.propsObject;
     if (!core.isCloneElementCall(context, node)) return null;
+    const props = node.arguments[1];
     return props?.type === AST.ObjectExpression ? props : null;
   }
 
@@ -54,7 +52,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
    * @param node The key value expression to check.
    * @returns The report descriptors for the violations found.
    */
-  function visitKeyExpression(node: TSESTree.Node): Descriptor[] {
+  function visitKeyExpression(node: TSESTree.Node): ReportDescriptor<MessageID>[] {
     switch (node.type) {
       // Case: key={index}
       case AST.Identifier:
@@ -62,8 +60,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
           ? [{ messageId: "default", node }]
           : [];
       // Case: key={`foo-${index}`}
-      // Note: only direct interpolations are checked; composite expressions
-      // like `${item.type + index}` derive the key from item data as well
+      // Note: only direct interpolations are checked; composite expressions like `${item.type + index}` derive the key from item data as well
       case AST.TemplateLiteral:
         return node.expressions
           .filter(isArrayIndex)
@@ -94,7 +91,7 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
         }
         // Case: key={String(index)} or key={Number(index)}
         const argument = node.arguments.at(0);
-        if (callee.type === AST.Identifier && COERCION_FUNCTIONS.has(callee.name) && argument != null && isArrayIndex(argument)) {
+        if (callee.type === AST.Identifier && KNOWN_COERCION_FUNCTIONS.has(callee.name) && isArrayIndex(argument)) {
           return [{ messageId: "default", node: argument }];
         }
         return [];
@@ -105,21 +102,20 @@ export function create(context: RuleContext<MessageID, []>): RuleListener {
   }
 
   return {
-    // Handles 'key' props in `createElement` and `cloneElement` calls
     CallExpression(node) {
       const propsObject = getPropsObject(node);
       if (propsObject == null) return;
       for (const property of propsObject.properties) {
         if (property.type !== AST.Property) continue;
         if (property.computed) continue;
-        if (Extract.getPropertyName(property, "max") !== "key") continue;
+        const key = Extract.unwrap(property.key);
+        if (Check.isIdentifier(key) ? key.name !== "key" : key.value !== "key") continue;
         const value = property.value;
         for (const desc of visitKeyExpression(value)) {
           context.report(desc);
         }
       }
     },
-    // Handles 'key' attributes in JSX elements
     "JSXAttribute[name.name='key']"(node: TSESTree.JSXAttribute) {
       if (node.value?.type !== AST.JSXExpressionContainer) return;
       for (const desc of visitKeyExpression(node.value.expression)) {

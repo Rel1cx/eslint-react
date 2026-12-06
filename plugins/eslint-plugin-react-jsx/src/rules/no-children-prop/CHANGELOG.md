@@ -5,6 +5,24 @@ All notable changes to the `react-jsx/no-children-prop` rule will be documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.0] - 2026-11-10
+
+### Fixed
+
+- `children` supplied through a statically resolvable computed key in a `createElement` props object is now detected (ex: `const propName = "children"; createElement("div", { [propName]: "x" })`). Direct properties follow JavaScript object semantics (later entries win).
+- The suggestion to move a `children` prop into element content is no longer offered when a spread attribute follows it. The spread may also contain `children`, so moving the prop could change which value takes precedence.
+
+### Changed
+
+- Spread props are no longer statically resolved, so `children` provided through a JSX spread attribute or a nested spread in `createElement` props is ignored; only direct attributes and properties are checked.
+- Refactored the rule to use `parseCreateElementCall` and `findCreateElementProp` from `@eslint-react/jsx`.
+
+## [5.27.3] - 2026-10-16
+
+### Fixed
+
+- A `children` prop alongside nested children content (ex: `<div children="x">y</div>`, `createElement("div", { children: "x" }, "y")`) is no longer reported by this rule; that conflict case belongs to `react-jsx/no-children-prop-with-children`. This removes the unsafe merge suggestion (ex: `<div>yx</div>`) and the duplicate diagnostics for such code. (#2044)
+
 ## [5.17.0] - 2026-07-17
 
 ### Changed

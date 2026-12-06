@@ -17,7 +17,7 @@ Creates a predicate that returns `true` only if both predicates are `true`.
 
 **When to use**
 
-Use when you want to combine `Predicate`s with AND, accepting values that
+Use when you want to combine predicates with AND, accepting values that
 satisfy multiple conditions, including refinements that narrow to an
 intersection.
 
@@ -29,11 +29,11 @@ type is an intersection.
 **Example** (Checking both conditions)
 
 ```ts
-import { Predicate } from "effect";
+import { and, hasProperty } from "@local/eff";
 
-const hasAAndB = Predicate.and(
-  Predicate.hasProperty("a"),
-  Predicate.hasProperty("b"),
+const hasAAndB = and(
+  hasProperty("a"),
+  hasProperty("b"),
 );
 
 const input: unknown = JSON.parse(`{"a":1,"b":"ok"}`);
@@ -54,10 +54,10 @@ if (hasAAndB(input)) {
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
-| `U`            |
+| Type Parameter                          |
+| --------------------------------------- |
+| <a id="type-parameter-__typet"></a> `T` |
+| <a id="type-parameter-__typeu"></a> `U` |
 
 ### Parameters
 
@@ -77,9 +77,9 @@ if (hasAAndB(input)) {
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typet-1"></a> `T` |
 
 ### Parameters
 
@@ -99,11 +99,11 @@ if (hasAAndB(input)) {
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
-| `S`            |
-| `U`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typet-2"></a> `T` |
+| <a id="type-parameter-__types"></a> `S`   |
+| <a id="type-parameter-__typeu-1"></a> `U` |
 
 ### Parameters
 
@@ -124,10 +124,10 @@ if (hasAAndB(input)) {
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
-| `S`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typet-3"></a> `T` |
+| <a id="type-parameter-__types-1"></a> `S` |
 
 ### Parameters
 
@@ -148,10 +148,10 @@ if (hasAAndB(input)) {
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
-| `U`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typet-4"></a> `T` |
+| <a id="type-parameter-__typeu-2"></a> `U` |
 
 ### Parameters
 
@@ -172,9 +172,9 @@ if (hasAAndB(input)) {
 
 ### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                            |
+| ----------------------------------------- |
+| <a id="type-parameter-__typet-5"></a> `T` |
 
 ### Parameters
 

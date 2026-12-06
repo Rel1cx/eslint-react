@@ -6,7 +6,8 @@
 function isDirective(node: Node, name?: string): node is TSESTreeDirective;
 ```
 
-Check if a node is a directive statement (ex: `"use client"`), optionally matching a specific directive name.
+Check if a node is a directive (an expression statement in a directive prologue,
+ex: `"use client"`), optionally matching a specific name.
 
 ## Parameters
 
@@ -19,4 +20,4 @@ Check if a node is a directive statement (ex: `"use client"`), optionally matchi
 
 `node is TSESTreeDirective`
 
-`true` if the node is a matching directive statement.
+`true` if the node is a directive and, when `name` is given, has that name.

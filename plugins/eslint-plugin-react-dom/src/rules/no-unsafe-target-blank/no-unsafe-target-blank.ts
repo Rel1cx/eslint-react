@@ -1,82 +1,122 @@
-import { createJsxElementResolver } from "@/utils/create-jsx-element-resolver";
+import { createJSXElementResolver } from "@/utils/create-jsx-element-resolver";
 import { createRule } from "@/utils/create-rule";
-import { type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
-import { findAttribute, getAttributeStaticValue } from "@eslint-react/jsx";
+import { type ReportFixFunction, type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
+import { getAttributeStaticValue, getAttributeStaticValueByName, getAttributeValueByName } from "@eslint-react/jsx";
+import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
+import type { ReportDescriptor } from "@typescript-eslint/utils/ts-eslint";
 import { isExternalLinkLike, isSafeRel } from "./lib";
 
 export const RULE_NAME = "no-unsafe-target-blank";
 
 export const RULE_FEATURES = [
+  "CFG",
   "FIX",
 ] as const satisfies RuleFeature[];
 
 export type MessageID =
-  | "add-rel-noreferrer-noopener"
-  | "default";
+  | "default"
+  | "suggest";
 
-export default createRule<[], MessageID>({
+type Options = readonly [
+  {
+    allowReferrer?: boolean;
+  }?,
+];
+
+const schema: [JSONSchema4] = [
+  {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      allowReferrer: {
+        type: "boolean",
+        description: "Allow 'rel=\"noopener\"' without 'noreferrer' so referrer information is preserved.",
+      },
+    },
+  },
+];
+
+export default createRule<Options, MessageID>({
   meta: {
     type: "problem",
+    defaultOptions: [{}],
     docs: {
-      description: "Disallows 'target=\"_blank\"' without 'rel=\"noreferrer noopener\"'.",
+      description: "Disallows 'target=\"_blank\"' without 'rel=\"noreferrer\"'.",
     },
     fixable: "code",
     hasSuggestions: true,
     messages: {
-      "add-rel-noreferrer-noopener": `Add 'rel="noreferrer noopener"' to the link to prevent security risks.`,
-      default: `Using 'target="_blank"' on an external link without 'rel="noreferrer noopener"' is a security risk.`,
+      default: `Using 'target="_blank"' on an external link without '{{rel}}' is a security risk.`,
+      suggest: `Add '{{rel}}' to the link to prevent security risks.`,
     },
-    schema: [],
+    schema,
   },
   name: RULE_NAME,
   create,
 });
 
-export function create(context: RuleContext<MessageID, []>): RuleListener {
-  const resolver = createJsxElementResolver(context);
+export function create(context: RuleContext<MessageID, Options>): RuleListener {
+  const options = context.options[0] ?? {};
+  const allowReferrer = options.allowReferrer ?? false;
+
+  const resolver = createJSXElementResolver(context);
+  const requiredRelValue = allowReferrer ? "noopener" : "noreferrer";
+  const requiredRelAttribute = `rel="${requiredRelValue}"`;
 
   return {
     JSXElement(node) {
       const { domElementType } = resolver.resolve(node);
-      if (domElementType !== "a") return;
+      if (domElementType !== "a") {
+        return;
+      }
+      if (getAttributeStaticValueByName(context, node, "target") !== "_blank") {
+        return;
+      }
 
-      const targetValue = getAttributeStaticValue(context, node, "target");
-      if (targetValue !== "_blank") return;
+      const hrefValue = getAttributeStaticValueByName(context, node, "href");
+      if (!isExternalLinkLike(hrefValue)) {
+        return;
+      }
 
-      const hrefValue = getAttributeStaticValue(context, node, "href");
-      if (!isExternalLinkLike(hrefValue)) return;
+      const relValue = getAttributeValueByName(node, "rel");
+      if (relValue == null) {
+        // Append after the last attribute so a spread attribute cannot override the suggestion.
+        const lastAttribute = node.openingElement.attributes.at(-1);
 
-      const relProp = findAttribute(context, node, "rel");
-      if (relProp == null) {
         context.report({
           messageId: "default",
+          data: { rel: requiredRelAttribute },
           node: node.openingElement,
-          suggest: [{
-            fix(fixer) {
-              return fixer.insertTextAfter(
-                node.openingElement.name,
-                ` rel="noreferrer noopener"`,
-              );
-            },
-            messageId: "add-rel-noreferrer-noopener",
-          }],
+          suggest: buildSuggest(requiredRelAttribute, (fixer) => fixer.insertTextAfter(lastAttribute ?? node.openingElement.name, ` ${requiredRelAttribute}`)),
         });
         return;
       }
 
-      const relValue = getAttributeStaticValue(context, node, "rel");
-      if (isSafeRel(relValue)) return;
+      const relAttribute = relValue.attribute;
+      if (isSafeRel(getAttributeStaticValue(context, relValue), allowReferrer)) {
+        return;
+      }
 
       context.report({
         messageId: "default",
-        node: relProp,
-        suggest: [{
-          fix(fixer) {
-            return fixer.replaceText(relProp, `rel="noreferrer noopener"`);
-          },
-          messageId: "add-rel-noreferrer-noopener",
-        }],
+        data: { rel: requiredRelAttribute },
+        node: relAttribute,
+        suggest: buildSuggest(requiredRelAttribute, (fixer) => fixer.replaceText(relAttribute, requiredRelAttribute)),
       });
     },
   };
+}
+
+/**
+ * Build the suggestion descriptor for adding or replacing the `rel` attribute.
+ * @param relAttribute The `rel` attribute text to suggest.
+ * @param fix The fix function to apply.
+ * @returns The suggestion descriptor array.
+ */
+function buildSuggest(relAttribute: string, fix: ReportFixFunction): ReportDescriptor<MessageID>["suggest"] & {} {
+  return [{
+    data: { rel: relAttribute },
+    fix,
+    messageId: "suggest",
+  }];
 }

@@ -3,12 +3,18 @@
 # Variable: isPropertyOrMethod
 
 ```ts
-const isPropertyOrMethod: (
-  node: Node | null | undefined,
-) => node is MethodDefinitionComputedName | MethodDefinitionNonComputedName | PropertyDefinitionComputedName | PropertyDefinitionNonComputedName;
+const isPropertyOrMethod: (node: Node | null | undefined) => node is
+  | MethodDefinitionComputedName
+  | MethodDefinitionConstructor
+  | MethodDefinitionNonComputedName
+  | PropertyDefinitionComputedName
+  | PropertyDefinitionNonComputedName;
 ```
 
-Check if a node is a property or method definition.
+Check if a node is a `MethodDefinition` or `PropertyDefinition`.
+
+Abstract and accessor member definitions (`TSAbstractMethodDefinition`, `TSAbstractPropertyDefinition`,
+`AccessorProperty`, `TSAbstractAccessorProperty`) are not included.
 
 ## Parameters
 
@@ -18,4 +24,4 @@ Check if a node is a property or method definition.
 
 ## Returns
 
-node is MethodDefinitionComputedName \| MethodDefinitionNonComputedName \| PropertyDefinitionComputedName \| PropertyDefinitionNonComputedName
+node is MethodDefinitionComputedName \| MethodDefinitionConstructor \| MethodDefinitionNonComputedName \| PropertyDefinitionComputedName \| PropertyDefinitionNonComputedName
