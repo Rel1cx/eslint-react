@@ -161,8 +161,10 @@ function buildFixForComponentProps(context: RuleContext, fixer: RuleFixer, node:
   if (fixedArg0Text == null || fixedArg1Text == null) {
     return [];
   }
-  // If no type arguments, just update the props
+  // If no type arguments, keep the types annotated on the parameters, if any (ex: `(props: Props, ref: Ref<T>)`)
   if (typeArg0 == null || typeArg1 == null) {
+    const propsType = arg0.type === AST.Identifier || arg0.type === AST.ObjectPattern ? arg0.typeAnnotation : null;
+    const refType = arg1?.type === AST.Identifier ? arg1.typeAnnotation : null;
     return [
       fixer.replaceText(
         arg0,
@@ -170,7 +172,17 @@ function buildFixForComponentProps(context: RuleContext, fixer: RuleFixer, node:
           "{",
           fixedArg1Text + ",",
           fixedArg0Text,
-          "}",
+          ...propsType == null
+            ? ["}"]
+            : [
+              "}:",
+              getText(context, propsType.typeAnnotation),
+              "&",
+              "{",
+              `ref?:`,
+              refType == null ? "React.Ref<unknown>" : getText(context, refType.typeAnnotation),
+              "}",
+            ],
         ].join(" "),
       ),
       ...arg1 == null
