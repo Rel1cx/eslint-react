@@ -26,9 +26,8 @@ export const KNOWN_MUTATING_METHODS = new Set([
 ]);
 
 /**
- * Known hooks whose return values have method names that collide with mutating
- * method names (e.g. `router.push`). Calls on their return values are exempted
- * as non-mutating.
+ * Known mutating hooks, which return external mutable stores (e.g. `router.push`).
+ * Writes through their return values are exempted as non-mutating.
  */
 export const KNOWN_MUTATING_HOOKS = new Set([
   "useHistory",

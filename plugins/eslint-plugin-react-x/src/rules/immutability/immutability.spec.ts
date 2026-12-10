@@ -1752,6 +1752,48 @@ ruleTester.run(RULE_NAME, rule, {
         },
       ],
     },
+    // https://github.com/Rel1cx/eslint-react/issues/1924
+    // Without `additionalMutableHooks`, a custom store hook is still a captured
+    // local value.
+    {
+      code: tsx`
+        import { useCallback } from "react";
+
+        function Component() {
+          const scene = useScene();
+          const onClose = useCallback(() => {
+            scene.set({ open: false });
+          }, [scene]);
+          return <AnotherComponent onClose={onClose} />;
+        }
+      `,
+      errors: [
+        { data: { name: "scene" }, messageId: "indirect-mutation" },
+        { data: { name: "scene" }, messageId: "mutation-site" },
+      ],
+    },
+    // `additionalMutableHooks` exempts writes through the store, not
+    // reassignments of the binding itself.
+    {
+      code: tsx`
+        function Component() {
+          let scene = useScene();
+          const onClose = () => {
+            scene = null;
+          };
+          return <AnotherComponent onClose={onClose} />;
+        }
+      `,
+      errors: [
+        { data: { name: "scene" }, messageId: "mutation-site" },
+        { data: { name: "scene" }, messageId: "indirect-mutation" },
+      ],
+      settings: {
+        "react-x": {
+          additionalMutableHooks: "/^useScene$/u",
+        },
+      },
+    },
     // Reassigning a binding destructured from props is a direct mutation of the shared props binding, not just of a local alias (#1979 design, kept in #1995).
     {
       code: tsx`
@@ -2846,6 +2888,78 @@ ruleTester.run(RULE_NAME, rule, {
         return { handleVote$ };
       };
     `,
+    // https://github.com/Rel1cx/eslint-react/issues/1924
+    // Custom hooks that return an external mutable store are exempted through
+    // the `additionalMutableHooks` setting.
+    {
+      code: tsx`
+        import { useCallback } from "react";
+
+        function Component() {
+          const scene = useScene();
+          const onClose = useCallback(() => {
+            scene.set({ open: false });
+          }, [scene]);
+          return <AnotherComponent onClose={onClose} />;
+        }
+      `,
+      settings: {
+        "react-x": {
+          additionalMutableHooks: "/^useScene$/u",
+        },
+      },
+    },
+    // Property writes on an external mutable store are exempted too.
+    {
+      code: tsx`
+        function Component() {
+          const store = useMyStore();
+          return <button onClick={() => {
+            store.count = 1;
+            delete store.stale;
+          }} />;
+        }
+      `,
+      settings: {
+        "react-x": {
+          additionalMutableHooks: "/^use\\w*Store$/u",
+        },
+      },
+    },
+    // Provenance is per declaration, not per destructured element: every binding
+    // declared from a store hook call is exempt, including siblings of the one
+    // holding the store.
+    {
+      code: tsx`
+        function Component() {
+          const { store, actions } = useMyStore();
+          return <button onClick={() => {
+            store.set("open", false);
+            actions.push("open");
+          }} />;
+        }
+      `,
+      settings: {
+        "react-x": {
+          additionalMutableHooks: "/^use\\w*Store$/u",
+        },
+      },
+    },
+    // The store is still recognized through an intermediate alias.
+    {
+      code: tsx`
+        function Component() {
+          const scene = useScene();
+          const alias = scene;
+          return <button onClick={() => alias.set({ open: false })} />;
+        }
+      `,
+      settings: {
+        "react-x": {
+          additionalMutableHooks: "/^useScene$/u",
+        },
+      },
+    },
     // Rebinding a plain alias at any depth of the alias chain discards only the local alias (#1995).
     tsx`
       function Component({ error }) {

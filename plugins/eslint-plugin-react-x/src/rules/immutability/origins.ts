@@ -7,7 +7,7 @@ import { DefinitionType } from "@typescript-eslint/scope-manager";
 import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 import { findVariable } from "@typescript-eslint/utils/ast-utils";
 import type { Scope } from "@typescript-eslint/utils/ts-eslint";
-import { hasRefLikeNameInChain, isNodeWithin } from "./helpers";
+import { KNOWN_MUTATING_HOOKS, hasRefLikeNameInChain, isNodeWithin } from "./helpers";
 
 // #region Origin Types
 
@@ -99,6 +99,15 @@ export function isInitializedFromCall(context: RuleContext, node: TSESTree.Expre
 export function isInitializedFromUseRef(context: RuleContext, node: TSESTree.Expression) {
   const { additionalRefHooks } = getSettingsFromContext(context);
   return isInitializedFromCall(context, node, (init) => core.isUseRefLikeCall(init, additionalRefHooks));
+}
+
+export function isInitializedFromMutableHook(context: RuleContext, node: TSESTree.Expression) {
+  const { additionalMutableHooks } = getSettingsFromContext(context);
+  return isInitializedFromCall(context, node, (init) => {
+    const name = Extract.getCalleeName(init);
+    if (name == null) return false;
+    return KNOWN_MUTATING_HOOKS.has(name) || additionalMutableHooks.test(name);
+  });
 }
 
 // #endregion
