@@ -107,10 +107,12 @@ function buildFix(context: RuleContext, node: TSESTree.CallExpression): (fixer: 
     if (componentNode == null || !Check.isFunction(componentNode)) {
       return [];
     }
+    // An arrow function needs parentheses to stay the operand of a type assertion (ex: `forwardRef(() => null) as Component`)
+    const parens = componentNode.type === AST.ArrowFunctionExpression && Check.isTypeAssertionExpression(node.parent);
     return [
       // Unwrap component from forwardRef call
-      fixer.removeRange([node.range[0], componentNode.range[0]]),
-      fixer.removeRange([componentNode.range[1], node.range[1]]),
+      fixer.replaceTextRange([node.range[0], componentNode.range[0]], parens ? "(" : ""),
+      fixer.replaceTextRange([componentNode.range[1], node.range[1]], parens ? ")" : ""),
       // Update component props and ref arguments to match the new signature
       ...buildFixForComponentProps(
         context,
