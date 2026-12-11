@@ -729,6 +729,76 @@ ruleTester.run(RULE_NAME, rule, {
         },
       },
     },
+    {
+      code: tsx`
+        import * as React from 'react'
+        interface ComponentProps {
+          foo: string;
+        }
+        const Component = React.forwardRef((props: ComponentProps, ref: React.Ref<HTMLElement>) => {
+          return <div ref={ref} />;
+        });
+      `,
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: tsx`
+                import * as React from 'react'
+                interface ComponentProps {
+                  foo: string;
+                }
+                const Component = ({ ref, ...props }: ComponentProps & { ref?: React.Ref<HTMLElement> }) => {
+                  return <div ref={ref} />;
+                };
+              `,
+            },
+          ],
+        },
+      ],
+      settings: {
+        "react-x": {
+          version: "19.0.0",
+        },
+      },
+    },
+    {
+      code: tsx`
+        import * as React from 'react'
+        interface ComponentProps {
+          foo: string;
+        }
+        const Component = React.forwardRef(({ foo }: ComponentProps, ref) => {
+          return <div ref={ref}>{foo}</div>;
+        });
+      `,
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: tsx`
+                import * as React from 'react'
+                interface ComponentProps {
+                  foo: string;
+                }
+                const Component = ({ ref, foo }: ComponentProps & { ref?: React.Ref<unknown> }) => {
+                  return <div ref={ref}>{foo}</div>;
+                };
+              `,
+            },
+          ],
+        },
+      ],
+      settings: {
+        "react-x": {
+          version: "19.0.0",
+        },
+      },
+    },
   ],
   valid: [
     {

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The suggestion now keeps an arrow function in parentheses when the `forwardRef` call is the operand of a type assertion (ex: `forwardRef((props, ref) => { ... }) as Component`). It used to produce code that does not parse.
+- When `forwardRef` has no type arguments, the suggestion now keeps the types annotated on the component's parameters (ex: `forwardRef((props: Props, ref: Ref<HTMLElement>) => ...)` becomes `({ ref, ...props }: Props & { ref?: Ref<HTMLElement> }) => ...`). It used to drop them and leave the props untyped.
 
 ## [5.6.0] - 2026-04-29
 
