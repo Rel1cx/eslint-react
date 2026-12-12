@@ -18,7 +18,7 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = ({ ref, ...props }) => null;
+                const Component = (({ ref, ...props }) => null);
               `,
             },
           ],
@@ -45,9 +45,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = ({ ref, ...props }) => {
+                const Component = (({ ref, ...props }) => {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -74,9 +74,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = function ({ ref, ...props }) {
+                const Component = (function ({ ref, ...props }) {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -103,9 +103,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = function Component({ ref, ...props }) {
+                const Component = (function Component({ ref, ...props }) {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -130,7 +130,7 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = ({ ref, ...props }) => null;
+                const Component = (({ ref, ...props }) => null);
               `,
             },
           ],
@@ -157,9 +157,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = ({ ref, ...props }) => {
+                const Component = (({ ref, ...props }) => {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -186,9 +186,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function ({ ref, ...props }) {
+                const Component = (function ({ ref, ...props }) {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -215,9 +215,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function Component({ ref, ...props }) {
+                const Component = (function Component({ ref, ...props }) {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -244,9 +244,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function Component({ ref, ...props }) {
+                const Component = (function Component({ ref, ...props }) {
                   return <div ref={ref} />;
-                };
+                });
               `,
             },
           ],
@@ -279,9 +279,9 @@ ruleTester.run(RULE_NAME, rule, {
                 interface ComponentProps {
                   foo: string;
                 }
-                const Component = function Component({ ref, ...props }: ComponentProps & { ref?: React.RefObject<HTMLElement | null> }) {
+                const Component = (function Component({ ref, ...props }: ComponentProps & { ref?: React.RefObject<HTMLElement | null> }) {
                   return <div ref={ref} />;
-                };
+                });
               `,
             },
           ],
@@ -308,9 +308,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function Component({ ref, ...props }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) {
+                const Component = (function Component({ ref, ...props }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) {
                   return <div ref={ref}>{props.foo}</div>;
-                };
+                });
               `,
             },
           ],
@@ -337,9 +337,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function Component({ ref, foo }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) {
+                const Component = (function Component({ ref, foo }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) {
                   return <div ref={ref}>{foo}</div>;
-                };
+                });
               `,
             },
           ],
@@ -366,9 +366,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function Component({ ref: r, foo }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) {
+                const Component = (function Component({ ref: r, foo }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) {
                   return <div ref={r}>{foo}</div>;
-                };
+                });
               `,
             },
           ],
@@ -395,9 +395,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = function Component({ ref: r, foo, ...rest }: { foo: string, bar: number } & { ref?: React.RefObject<HTMLElement | null> }) {
+                const Component = (function Component({ ref: r, foo, ...rest }: { foo: string, bar: number } & { ref?: React.RefObject<HTMLElement | null> }) {
                   return <div ref={r}>{foo}</div>;
-                };
+                });
               `,
             },
           ],
@@ -423,7 +423,7 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = () => null;
+                const Component = (() => null);
               `,
             },
           ],
@@ -451,9 +451,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = () => {
+                const Component = (() => {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -481,9 +481,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = function () {
+                const Component = (function () {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -511,9 +511,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = function Component() {
+                const Component = (function Component() {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -539,7 +539,7 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = ({ ref }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) => null;
+                const Component = (({ ref }: { foo: string } & { ref?: React.RefObject<HTMLElement | null> }) => null);
               `,
             },
           ],
@@ -573,9 +573,9 @@ ruleTester.run(RULE_NAME, rule, {
                 interface ComponentProps {
                   foo: string;
                 }
-                const Component = function Component({ ref }: ComponentProps & { ref?: React.RefObject<HTMLElement | null> }) {
+                const Component = (function Component({ ref }: ComponentProps & { ref?: React.RefObject<HTMLElement | null> }) {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -616,9 +616,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import { forwardRef } from 'react'
-                const Component = ({ ref, ...props }) => {
+                const Component = (({ ref, ...props }) => {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -645,9 +645,9 @@ ruleTester.run(RULE_NAME, rule, {
               messageId: "suggest",
               output: tsx`
                 import * as React from 'react'
-                const Component = ({ ref, ...props }) => {
+                const Component = (({ ref, ...props }) => {
                   return null;
-                };
+                });
               `,
             },
           ],
@@ -686,9 +686,9 @@ ruleTester.run(RULE_NAME, rule, {
                   onClick: () => void;
                 };
 
-                const Button = function Button({ ref, children }: ButtonProps & { ref?: React.RefObject<HTMLButtonElement | null> }) {
+                const Button = (function Button({ ref, children }: ButtonProps & { ref?: React.RefObject<HTMLButtonElement | null> }) {
                   return <button type="button" ref={ref}>{children}</button>;
-                };
+                });
               `,
             },
           ],
@@ -718,6 +718,100 @@ ruleTester.run(RULE_NAME, rule, {
                 const Component = (({ ref, ...props }) => {
                   return <div ref={ref} />;
                 }) as React.FC;
+              `,
+            },
+          ],
+        },
+      ],
+      settings: {
+        "react-x": {
+          version: "19.0.0",
+        },
+      },
+    },
+    // The forwardRef call is the left operand of a logical expression
+    {
+      code: tsx`
+        import * as React from 'react'
+        const Component = React.forwardRef((props, ref) => {
+          return <div ref={ref} />;
+        }) || Fallback;
+      `,
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: tsx`
+                import * as React from 'react'
+                const Component = (({ ref, ...props }) => {
+                  return <div ref={ref} />;
+                }) || Fallback;
+              `,
+            },
+          ],
+        },
+      ],
+      settings: {
+        "react-x": {
+          version: "19.0.0",
+        },
+      },
+    },
+    // The forwardRef call is the operand of await
+    {
+      code: tsx`
+        import * as React from 'react'
+        async function load() {
+          await React.forwardRef((props, ref) => {
+            return <div ref={ref} />;
+          });
+        }
+      `,
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: tsx`
+                import * as React from 'react'
+                async function load() {
+                  await (({ ref, ...props }) => {
+                    return <div ref={ref} />;
+                  });
+                }
+              `,
+            },
+          ],
+        },
+      ],
+      settings: {
+        "react-x": {
+          version: "19.0.0",
+        },
+      },
+    },
+    // The forwardRef call is a standalone statement and the component is a function expression
+    {
+      code: tsx`
+        import * as React from 'react'
+        React.forwardRef(function (props, ref) {
+          return <div ref={ref} />;
+        });
+      `,
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: tsx`
+                import * as React from 'react'
+                (function ({ ref, ...props }) {
+                  return <div ref={ref} />;
+                });
               `,
             },
           ],
