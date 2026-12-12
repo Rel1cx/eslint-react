@@ -10,25 +10,25 @@
     "start": "next start"
   },
   "dependencies": {
-    "next": "^16.4.6",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "workspace:*",
     "@eslint/js": "^10.0.1",
-    "@next/eslint-plugin-next": "^16.4.6",
+    "@next/eslint-plugin-next": "^16.5.1",
     "@tsconfig/next": "^2.0.7",
     "@tsconfig/node20": "^20.1.11",
     "@tsconfig/strictest": "^2.0.9",
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
   },
   "engines": {
     "node": ">=20.19.0"

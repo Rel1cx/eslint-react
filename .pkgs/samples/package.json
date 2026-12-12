@@ -37,9 +37,9 @@
   },
   "dependencies": {
     "@eslint-react/kit": "workspace:*",
-    "@typescript-eslint/types": "^8.74.0",
-    "@typescript-eslint/typescript-estree": "^8.74.0",
-    "@typescript-eslint/utils": "^8.74.0",
+    "@typescript-eslint/types": "^8.75.0",
+    "@typescript-eslint/typescript-estree": "^8.75.0",
+    "@typescript-eslint/utils": "^8.75.0",
     "ts-pattern": "^5.9.2"
   },
   "devDependencies": {
@@ -48,7 +48,7 @@
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "typescript": "6.0.3"
   },
   "engines": {

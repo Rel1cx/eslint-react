@@ -45,8 +45,8 @@
     "@eslint-react/ast": "workspace:*",
     "@eslint-react/core": "workspace:*",
     "@eslint-react/shared": "workspace:*",
-    "@typescript-eslint/types": "^8.74.0",
-    "@typescript-eslint/utils": "^8.74.0",
+    "@typescript-eslint/types": "^8.75.0",
+    "@typescript-eslint/utils": "^8.75.0",
     "string-ts": "^2.4.0"
   },
   "devDependencies": {
@@ -54,8 +54,8 @@
     "@local/configs": "workspace:*",
     "@tsconfig/node20": "^20.1.11",
     "@types/node": "^20.19.43",
-    "eslint": "^10.16.0",
-    "tsdown": "^0.23.7",
+    "eslint": "^10.17.0",
+    "tsdown": "^0.23.10",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
