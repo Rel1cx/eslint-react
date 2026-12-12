@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The suggestion now keeps an arrow function in parentheses when the `forwardRef` call is the operand of a type assertion (ex: `forwardRef((props, ref) => { ... }) as Component`). It used to produce code that does not parse.
+- The suggestion now always wraps the unwrapped component in parentheses, so the output stays valid in other expression positions as well (ex: `forwardRef(function () { ... });`). It used to produce code that does not parse or that changes meaning.
 
 ## [5.6.0] - 2026-04-29
 
