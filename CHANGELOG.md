@@ -10,6 +10,10 @@
 
 - Bumped dependencies across the workspace, including `eslint` to `10.17.0`, `typescript-eslint` to `8.75.0`, `effect` and `@effect/platform-node` to `4.2.1`, `fumadocs-core` and `fumadocs-ui` to `16.20.4`, `next` to `16.5.1`, `string-ts` to `3.0.0`, `vite` to `8.4.2`, and pnpm to `12.29.0`.
 
+### New Contributors
+
+- **APX403** (@APX403) made their first contribution in #2123.
+
 **Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.8...v5.30.9
 
 ## v5.30.8 (2026-12-02)
