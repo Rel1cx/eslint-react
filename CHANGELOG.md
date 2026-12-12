@@ -1,5 +1,17 @@
 # Changelog
 
+## v5.30.9 (2026-12-12)
+
+### 🐞 Fixes
+
+- `react-x/no-forward-ref`: the suggestion now always wraps the unwrapped component in parentheses, keeping the output valid and preserving its meaning when the `forwardRef` call is under a type assertion or in other expression positions. (#2125)
+
+### 🏗️ Internal
+
+- Bumped dependencies across the workspace, including `eslint` to `10.17.0`, `typescript-eslint` to `8.75.0`, `effect` and `@effect/platform-node` to `4.2.1`, `fumadocs-core` and `fumadocs-ui` to `16.20.4`, `next` to `16.5.1`, `string-ts` to `3.0.0`, `vite` to `8.4.2`, and pnpm to `12.29.0`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.8...v5.30.9
+
 ## v5.30.8 (2026-12-02)
 
 ### 📝 Documentation
