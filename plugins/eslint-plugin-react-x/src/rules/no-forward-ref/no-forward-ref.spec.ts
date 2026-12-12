@@ -700,6 +700,35 @@ ruleTester.run(RULE_NAME, rule, {
         },
       },
     },
+    {
+      code: tsx`
+        import * as React from 'react'
+        const Component = React.forwardRef((props, ref) => {
+          return <div ref={ref} />;
+        }) as React.FC;
+      `,
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              output: tsx`
+                import * as React from 'react'
+                const Component = (({ ref, ...props }) => {
+                  return <div ref={ref} />;
+                }) as React.FC;
+              `,
+            },
+          ],
+        },
+      ],
+      settings: {
+        "react-x": {
+          version: "19.0.0",
+        },
+      },
+    },
   ],
   valid: [
     {
