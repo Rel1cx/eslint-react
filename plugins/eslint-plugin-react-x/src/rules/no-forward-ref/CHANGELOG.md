@@ -5,6 +5,12 @@ All notable changes to the `react-x/no-forward-ref` rule will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- When `forwardRef` has no type arguments, the suggestion now keeps the types annotated on the component's parameters (ex: `forwardRef((props: Props, ref: Ref<HTMLElement>) => ...)` becomes `(({ ref, ...props }: Props & { ref?: Ref<HTMLElement> }) => ...)`). It used to drop them and leave the props untyped.
+
 ## [5.30.9] - 2026-12-12
 
 ### Fixed
