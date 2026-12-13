@@ -5,6 +5,16 @@ All notable changes to the `react-x/immutability` rule will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Added support for the `additionalMutableHooks` setting, which registers custom hooks that return external mutable stores. Writes through values initialized by such hooks are exempted like the values returned by known mutable hooks (navigation hooks and `useWorld`).
+
+### Changed
+
+- Extended the known-mutable-hook exemption from mutating method calls to all writes through the returned value (e.g. `store.count = 1`, `delete store.stale`). Reassignments of the binding itself are still reported.
+
 ## [5.30.0] - 2026-11-10
 
 ### Changed
