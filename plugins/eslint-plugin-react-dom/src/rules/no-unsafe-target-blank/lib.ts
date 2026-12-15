@@ -14,8 +14,19 @@ export function isExternalLinkLike(value: unknown): boolean {
 }
 
 /**
+ * Check if a target prop value is the `_blank` keyword.
+ * Browsers match the keyword ASCII case-insensitively, so `_BLANK` also opens a new tab.
+ * @param value The target prop value to check
+ * @returns Whether the target value opens the link in a new browsing context
+ */
+export function isTargetBlank(value: unknown): boolean {
+  return isString(value) && value.toLowerCase() === "_blank";
+}
+
+/**
  * Check if a rel prop value contains the necessary security attributes.
  * At minimum, it should contain "noreferrer", or "noopener" when `allowReferrer` is enabled.
+ * Like browsers, the value is read as ASCII case-insensitive link types separated by whitespace.
  * @param value The rel prop value to check
  * @param allowReferrer Whether "noopener" alone is considered secure
  * @returns Whether the rel value is considered secure
@@ -23,7 +34,8 @@ export function isExternalLinkLike(value: unknown): boolean {
 export function isSafeRel(value: unknown, allowReferrer: boolean): boolean {
   if (!isString(value)) return false;
 
-  if (/\bnoreferrer\b/u.test(value)) return true;
+  const linkTypes = new Set(value.toLowerCase().split(/[\t\n\f\r ]+/u));
+  if (linkTypes.has("noreferrer")) return true;
 
-  return allowReferrer && /\bnoopener\b/u.test(value);
+  return allowReferrer && linkTypes.has("noopener");
 }
