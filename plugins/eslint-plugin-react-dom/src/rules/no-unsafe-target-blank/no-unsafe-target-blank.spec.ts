@@ -307,6 +307,38 @@ ruleTester.run(RULE_NAME, rule, {
       ],
       options: [{ allowReferrer: true }],
     },
+    // The `_blank` keyword is ASCII case-insensitive, so browsers open this link in a new tab too
+    {
+      code: '<a href="https://react.dev" target="_BLANK"></a>',
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href="https://react.dev" target="_BLANK" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+    },
+    // Link types are separated by whitespace only, so this is one unknown link type, not `noreferrer`
+    {
+      code: '<a href="https://react.dev" target="_blank" rel="noopener,noreferrer"></a>',
+      errors: [
+        {
+          messageId: "default",
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href="https://react.dev" target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+    },
   ],
   valid: [
     '<a href="https://react.dev" target="_blank" rel="noopener noreferrer"></a>',
@@ -314,6 +346,13 @@ ruleTester.run(RULE_NAME, rule, {
     '<Link href="https://react.dev" target="_blank" rel="noopener noreferrer"></Link>',
     '<Link href="https://react.dev" target="_blank" rel={"noopener noreferrer"}></Link>',
     '<Link href="https://react.dev" target="_blank" rel="noreferrer"></Link>',
+    // Link types are ASCII case-insensitive
+    '<a href="https://react.dev" target="_blank" rel="noopener noReferrer"></a>',
+    '<a href="https://react.dev" target="_Blank" rel="NOREFERRER"></a>',
+    {
+      code: '<a href="https://react.dev" target="_blank" rel="NoOpener"></a>',
+      options: [{ allowReferrer: true }],
+    },
     // allowReferrer: rel="noopener" alone is considered safe
     {
       code: '<a href="https://react.dev" target="_blank" rel="noopener"></a>',

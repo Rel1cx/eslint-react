@@ -4,7 +4,7 @@ import { type ReportFixFunction, type RuleContext, type RuleFeature, type RuleLi
 import { getAttributeStaticValue, getAttributeStaticValueByName, getAttributeValueByName } from "@eslint-react/jsx";
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import type { ReportDescriptor } from "@typescript-eslint/utils/ts-eslint";
-import { isExternalLinkLike, isSafeRel } from "./lib";
+import { isExternalLinkLike, isSafeRel, isTargetBlank } from "./lib";
 
 export const RULE_NAME = "no-unsafe-target-blank";
 
@@ -69,7 +69,7 @@ export function create(context: RuleContext<MessageID, Options>): RuleListener {
       if (domElementType !== "a") {
         return;
       }
-      if (getAttributeStaticValueByName(context, node, "target") !== "_blank") {
+      if (!isTargetBlank(getAttributeStaticValueByName(context, node, "target"))) {
         return;
       }
 
