@@ -2302,6 +2302,12 @@ ruleTester.run(RULE_NAME, rule, {
     "const fact = data.flatMap((x) => x?.name || []) || []",
     "const fact = allSettled.mapLike((x) => (x.status === 'fulfilled' ? format(x.value) : null))",
     tsx`
+      const rule = new InputRule(pattern, (state, match) => {
+        if (match == null) return null;
+        return state.tr.delete(0, 1);
+      });
+    `,
+    tsx`
       export const action = (() => {
         return null;
       });
