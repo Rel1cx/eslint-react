@@ -234,7 +234,7 @@ export const FunctionComponentDetectionHint = {
   DoNotIncludeFunctionDefinedAsArrayFlatMapCallback: 1n << 16n,
   /** Exclude functions defined as array map callbacks (named or anonymous) from component detection. */
   DoNotIncludeFunctionDefinedAsArrayMapCallback: 1n << 17n,
-  /** Exclude anonymous functions defined as arbitrary call expression callbacks from component detection. */
+  /** Exclude anonymous functions defined as arbitrary call or `new` expression callbacks from component detection. */
   DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback: 1n << 18n,
 } as const;
 
@@ -325,6 +325,10 @@ export function isFunctionComponentDefinition(context: RuleContext, node: TSESTr
       && getFunctionId(node) == null
       && !isFunctionComponentWrapperCall(context, parent)
       && !isCreateElementCall(context, parent):
+      if (hint & FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback) return false;
+      break;
+    case parent.type === AST.NewExpression
+      && getFunctionId(node) == null:
       if (hint & FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback) return false;
       break;
   }

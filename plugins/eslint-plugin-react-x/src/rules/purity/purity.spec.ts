@@ -1501,6 +1501,15 @@ ruleTester.run(RULE_NAME, rule, {
         };
       `,
     },
+    {
+      code: tsx`
+        const mentionRule = new InputRule(/@$/, (state, match) => {
+          if (match == null) return null;
+          setTimeout(() => openMentionMenu(state), 0);
+          return null;
+        });
+      `,
+    },
     // -------------------------------------------------------------------------
     // Pure calls in components (should not trigger)
     // -------------------------------------------------------------------------

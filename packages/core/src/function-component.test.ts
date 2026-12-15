@@ -495,6 +495,25 @@ describe("isFunctionComponentDefinition", () => {
     expect(isFunctionComponentDefinition(context, node, hintWithoutExclude)).toBe(true);
   });
 
+  it("excludes anonymous callbacks in new expressions when hint is set", () => {
+    const code = "const x = new SomeClass(() => <div />);";
+    const node = getFirstNodeOfType<TSESTree.ArrowFunctionExpression>(code, AST.ArrowFunctionExpression);
+    const hintWithExclude = DEFAULT_COMPONENT_DETECTION_HINT
+      | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback;
+    expect(isFunctionComponentDefinition(context, node, hintWithExclude)).toBe(false);
+    const hintWithoutExclude = DEFAULT_COMPONENT_DETECTION_HINT
+      & ~FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback;
+    expect(isFunctionComponentDefinition(context, node, hintWithoutExclude)).toBe(true);
+  });
+
+  it("does not exclude named callbacks in new expressions even when hint is set", () => {
+    const code = "const x = new SomeClass(function Component() { return <div />; });";
+    const node = getFirstNodeOfType<TSESTree.FunctionExpression>(code, AST.FunctionExpression);
+    const hintWithExclude = DEFAULT_COMPONENT_DETECTION_HINT
+      | FunctionComponentDetectionHint.DoNotIncludeFunctionDefinedAsArbitraryCallExpressionCallback;
+    expect(isFunctionComponentDefinition(context, node, hintWithExclude)).toBe(true);
+  });
+
   it("does not exclude wrapper call callbacks via the arbitrary call hint", () => {
     const code = "const Component = memo(() => <div />);";
     const node = getFirstNodeOfType<TSESTree.ArrowFunctionExpression>(code, AST.ArrowFunctionExpression);
