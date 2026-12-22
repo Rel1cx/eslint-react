@@ -32,7 +32,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
         <meta content="https://eslint-react.xyz" name="twitter:site" />
         <link href="https://eslint-react.xyz/favicon.ico" rel="icon" type="image/x-icon" />
         <body className="flex flex-col min-h-screen">
-          <RootProvider theme={theme}>
+          <RootProvider search={{ options: { type: "static", api: "/api/search.json" } }} theme={theme}>
             {children}
           </RootProvider>
         </body>
