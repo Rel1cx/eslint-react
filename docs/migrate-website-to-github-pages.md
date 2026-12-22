@@ -6,14 +6,14 @@ This document is the reviewed migration plan for moving the documentation site i
 
 Facts below were checked against the repository, local build runs, GitHub API (`gh`), and vendor documentation during planning.
 
-- **Current production is offline on Vercel.** Requests to `https://eslint-react.xyz/` (and subpaths) return `HTTP 402` with `x-vercel-error: DEPLOYMENT_DISABLED`. The `"git": { "deploymentEnabled": false }` setting in `apps/website/vercel.json` only disables automatic deployments on Git pushes; it does not make an existing deployment return 402. Community reports of `402 DEPLOYMENT_DISABLED` on Vercel Hobby typically involve account or team suspension after quota exhaustion, fair-use enforcement, or automated abuse checks, which require unpause or a support appeal in Vercel.
+- **Legacy Vercel production state before migration (now replaced).** Requests to `https://eslint-react.xyz/` (and subpaths) returned `HTTP 402` with `x-vercel-error: DEPLOYMENT_DISABLED`. The `"git": { "deploymentEnabled": false }` setting in the former `apps/website/vercel.json` only disabled automatic deployments on Git pushes; it did not make an existing deployment return 402. Community reports of `402 DEPLOYMENT_DISABLED` on Vercel Hobby typically involve account or team suspension after quota exhaustion, fair-use enforcement, or automated abuse checks, which require unpause or a support appeal in Vercel.
 - **DNS is already on Cloudflare.** The nameservers for `eslint-react.xyz` are Cloudflare nameservers (`stevie.ns.cloudflare.com`, `wilson.ns.cloudflare.com`), and responses from `eslint-react.xyz` pass through Cloudflare (`server: cloudflare`, `cf-ray`, `cf-cache-status: DYNAMIC`).
 - **GitHub Pages is already enabled on this repository.** `gh api repos/Rel1cx/eslint-react/pages` returns:
   - `build_type: "workflow"` (publishing source is already **GitHub Actions**).
   - `cname: null`, `status: null`, `custom_404: false`, `https_enforced: true`.
   - `html_url: "https://rel1cx.github.io/eslint-react/"` (currently returns 404; nothing has been published).
 - **Repository owner and branch**: owner `Rel1cx` has `type: "User"` (personal account, not an organization); default branch is `main`. The `github-pages` Actions environment does not exist yet; `deploy-pages` creates it on first deployment with a default branch protection rule allowing `main`.
-- **Current Vercel build pipeline** (`apps/website/vercel.json`):
+- **Legacy Vercel build pipeline** (before migration, configured in the removed `apps/website/vercel.json`):
   - Install: `cd ../.. && pnpm install` (triggers root `prepare`: `node --run update:all && node --run build`).
   - Build: `cd ../.. && node --run build && node --run update:website && pnpm -F "./apps/website" run build`.
   - Why the workspace build matters: `source.config.ts` enables `transformerTwoslash()`, which type-checks ` ```ts twoslash ` MDX code blocks at build time. Blocks import `@eslint-react/eslint-plugin` and `@eslint-react/kit`, whose `exports.types` point to `./dist/index.d.ts`. Those `dist` directories are gitignored and must be built before `next build`. `scripts/12-update-website.ts` (`update:website`) also copies rule `.mdx` files into `apps/website/content/docs/rules/` — `apps/website/content/docs/rules/.gitignore` ignores `*.mdx` there, so a fresh clone lacks rule pages until `update:website` runs.
@@ -618,15 +618,18 @@ Static asset checks with `curl` alone do not exercise Next's RSC payload fetchin
 
 ## 8. Rollback, cleanup, and ongoing maintenance
 
-### Rollback
+### Rollback on GitHub Pages
 
-- Because `eslint-react.xyz` is already returning `402` on Vercel before cutover, a broken GitHub Pages deployment does not take down an otherwise working site.
-- If you need to point DNS back to Vercel, restore the backed-up Vercel CNAME/A record(s) in Cloudflare DNS. Remember that restoring Vercel responses also requires resolving the Vercel-side `402 DEPLOYMENT_DISABLED` (unpause or Vercel support). Also disable or pause the Cloudflare Redirect / URL Rewrite rules during rollback if they would interfere with Vercel routing.
+- Normal rollback: revert the breaking commit on `main` through a pull request. Merging to `main` runs `.github/workflows/deploy-website.yml` and publishes a fresh build to GitHub Pages.
+- Immediate redeploy of an earlier commit: open the last known-good `Deploy website to GitHub Pages` workflow run in GitHub Actions and choose **Re-run all jobs** (or run `gh run rerun <run-id> --repo Rel1cx/eslint-react`). A full rerun rebuilds from that run's original commit SHA and publishes it; avoid **Re-run failed jobs** because uploaded artifacts expire after 1 day (`retention-days: 1`).
+- Vercel is retired as a hosting target: production DNS points to GitHub Pages through Cloudflare, and the legacy `apps/website/vercel.json` configuration has been removed from the repository. Rolling back to Vercel is no longer a supported path.
 
-### Vercel cleanup after stabilization
+### Legacy Vercel account cleanup (outside this repository)
 
-- Keep `apps/website/vercel.json` for 2–4 weeks after cutover. It has no effect on GitHub Pages and keeps Vercel config available if you unpaused and tested Vercel again.
-- Once stable, remove `eslint-react.xyz` (and `www` if used) from the Vercel project's Domains settings so GitHub Pages remains the sole custom-domain claimant, then delete `apps/website/vercel.json`.
+- In-repository Vercel deployment files are removed (`apps/website/vercel.json` and the `.vercel` line in `apps/website/.gitignore`).
+- Remaining manual cleanup in external dashboards:
+  - In Vercel, remove `eslint-react.xyz` (and `www` if present) from the Vercel project's Domains settings, disconnect the project's Git integration, and delete unused Vercel Deploy Hooks.
+  - In GitHub repository settings, check **Secrets and variables → Actions** (and **Dependabot**), **Environments** secrets/variables, and **Webhooks** for legacy Vercel deploy hook URLs (`api.vercel.com/v1/integrations/deploy/...`) or `VERCEL_*` credentials left over from earlier workflows, and remove any that are no longer used.
 
 ### Maintaining rules alongside `next.config.ts` and `proxy.ts`
 
