@@ -19,12 +19,12 @@
     "@tsconfig/strictest": "^2.0.9",
     "@tsconfig/vite-react": "^8.1.2",
     "@types/node": "^24.19.5",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "typescript": "6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   },
   "engines": {
     "node": ">=24.0.0"
