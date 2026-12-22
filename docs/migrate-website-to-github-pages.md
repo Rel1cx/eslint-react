@@ -352,13 +352,7 @@ schedule:
   - cron: "17 3 * * *"
 ```
 
-Cron runs on the default branch (`main`), in UTC (03:17 UTC is off the top-of-hour peak and equals 11:17 in Asia/Shanghai). Scheduled runs trigger `push`? No — they emit a `schedule` event. With `schedule` added, update the `deploy` job `if` condition to allow `schedule` events:
-
-```yaml
-if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-```
-
-(`schedule` events on the default branch have `github.ref == 'refs/heads/main'` and `github.event_name == 'schedule'`, so this condition already permits them.)
+Cron runs on the default branch (`main`), in UTC (03:17 UTC is off the top-of-hour peak and equals 11:17 in Asia/Shanghai). Scheduled runs emit a `schedule` event with `github.ref == 'refs/heads/main'`, so the existing `deploy` job condition (`github.event_name != 'pull_request' && github.ref == 'refs/heads/main'`) already permits them without further edits.
 
 ## 5. Step 3 — GitHub Pages domain binding and pre-DNS verification
 
@@ -435,15 +429,16 @@ Following this order avoids certificate issuance problems and HTTPS redirect loo
 
 Go to **Rules → Overview → Create rule → Redirect Rule** (or **Rules → Redirect Rules**). For each rule choose **Wildcard pattern** and fill Request URL, Target URL, status code, and **Preserve query string** per the table. Keep them in the exact order shown (Cloudflare Single Redirects run top-down and only the first matching rule applies).
 
-| Order | Request URL                          | Target URL                                   | Status code | Preserve query string |
-| ----- | ------------------------------------ | -------------------------------------------- | ----------- | --------------------- |
-| 1     | `https://eslint-react.xyz/*.md`      | `https://eslint-react.xyz/${1}`              | `307`       | Enabled               |
-| 2     | `https://eslint-react.xyz/*.mdx`     | `https://eslint-react.xyz/${1}`              | `307`       | Enabled               |
-| 3     | `https://eslint-react.xyz/rules/*`   | `https://eslint-react.xyz/docs/rules/${1}`   | `308`       | Enabled               |
-| 4     | `https://eslint-react.xyz/presets/*` | `https://eslint-react.xyz/docs/presets/${1}` | `308`       | Enabled               |
+| Order | Request URL                           | Target URL                                   | Status code | Preserve query string |
+| ----- | ------------------------------------- | -------------------------------------------- | ----------- | --------------------- |
+| 1     | `https://eslint-react.xyz/docs/*.md`  | `https://eslint-react.xyz/docs/${1}`         | `307`       | Enabled               |
+| 2     | `https://eslint-react.xyz/docs/*.mdx` | `https://eslint-react.xyz/docs/${1}`         | `307`       | Enabled               |
+| 3     | `https://eslint-react.xyz/rules/*`    | `https://eslint-react.xyz/docs/rules/${1}`   | `308`       | Enabled               |
+| 4     | `https://eslint-react.xyz/presets/*`  | `https://eslint-react.xyz/docs/presets/${1}` | `308`       | Enabled               |
 
 Review notes:
 
+- Rows 1 and 2 are intentionally scoped to `/docs/` rather than the root `https://eslint-react.xyz/*.md` wildcard in `next.config.ts`. During live verification, the root wildcard also matched `/llms.mdx/.../content.md` and stripped `.md` from direct Markdown links. Scoping to `/docs/` avoids that collision and matches the `/docs` (`docsRoute`) scope of `proxy.ts`. (Local `next dev` still applies `next.config.ts` `redirects` as written.)
 - Patterns use `https://` (no `*` in the scheme), so the path `*` is `${1}`.
 - Status codes match Next's mapping: `permanent: false` is `307` and `permanent: true` is `308` in Next (`getRedirectStatus`).
 - Free plan quota for Single Redirects is 10 rules with wildcard support (regex is Pro/Business and above; these rules use wildcards only). Using 4 leaves headroom. See [URL forwarding availability](https://developers.cloudflare.com/rules/url-forwarding/).
@@ -453,15 +448,15 @@ Review notes:
 
 ### 6.3 Rule set B — Bulk Redirects (11 exact 308 redirects)
 
-Go to **Rules → Bulk Redirects**:
+Go to account-level **Bulk redirects** (`/bulk-redirects`, also linked from zone **Rules → Settings → Bulk Redirects**). In the current dashboard this page stacks two sections vertically: **Bulk Redirect rules** on top and **Bulk Redirect Lists** below (labels are localized in non-English UI locales). Both a list and a rule referencing it are required — a list on its own shows an inactive status and matches nothing.
 
-1. Under **Bulk Redirect lists**, create a list named `legacy-docs-redirects` and import the following CSV file (save as `redirects.csv`, no header row).
+1. In the **Bulk Redirect Lists** section, create a list named `legacy-docs-redirects` and import the following CSV file (save as `redirects.csv`, no header row).
    Format: `<SOURCE_URL>,<TARGET_URL>,<STATUS_CODE>,<PRESERVE_QUERY_STRING>`. Remaining boolean columns (`INCLUDE_SUBDOMAINS`, `SUBPATH_MATCHING`, `PRESERVE_PATH_SUFFIX`) default to `FALSE`. Do not enable `SUBPATH_MATCHING` (leaving it `FALSE` prevents `/docs` from matching and rewriting every `/docs/...` subpath).
 
 ```csv
 eslint-react.xyz/docs,https://eslint-react.xyz/docs/getting-started,308,TRUE
 eslint-react.xyz/docs/rules/jsx-no-duplicate-props,https://eslint-react.xyz/docs/removed#rules,308,TRUE
-eslint-react.xyz/docs/rules/jsx-no-iife,https://eslint-react.xyz/docs/unsupported-syntax#rules,308,TRUE
+eslint-react.xyz/docs/rules/jsx-no-iife,https://eslint-react.xyz/docs/rules/unsupported-syntax#rules,308,TRUE
 eslint-react.xyz/docs/rules/jsx-no-undef,https://eslint-react.xyz/docs/removed#rules,308,TRUE
 eslint-react.xyz/docs/rules/jsx-uses-react,https://eslint-react.xyz/docs/removed#rules,308,TRUE
 eslint-react.xyz/docs/rules/jsx-uses-vars,https://eslint-react.xyz/docs/removed#rules,308,TRUE
@@ -472,7 +467,7 @@ eslint-react.xyz/docs/rules/overview,https://eslint-react.xyz/docs/rules,308,TRU
 eslint-react.xyz/faq,https://eslint-react.xyz/docs/faq,308,TRUE
 ```
 
-2. Create **1 Bulk Redirect rule** that references this list and deploy it.
+2. Back on the `/bulk-redirects` page, click the dropdown arrow of the blue **Create** split button and choose **Bulk Redirect rule** — do not choose **Bulk Redirect list**, which creates another list. Name the rule `legacy-docs-redirects-rule`, select the list above in the list dropdown, and click **Save and Deploy** (not Save as Draft). Confirm the top **Bulk Redirect rules** section now shows 1 rule and the list status changes to **Active**.
    - Bulk Redirects support status codes `301`, `302`, `307`, and `308` (`308` used here).
    - Targets include fragments such as `#rules`. The fragment is returned in the `Location` header; browsers apply the fragment after following the redirect.
    - Free plan quota: 15 Bulk Redirect rules, 5 lists, and 10,000 URLs across lists. This uses 1 rule and 11 URLs. CSV format and status codes verified against Cloudflare's Bulk Redirect reference docs.
