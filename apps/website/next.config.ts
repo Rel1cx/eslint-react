@@ -49,7 +49,7 @@ const config = {
       },
       {
         source: "/docs/rules/jsx-no-iife",
-        destination: "/docs/unsupported-syntax#rules",
+        destination: "/docs/rules/unsupported-syntax#rules",
         permanent: true,
       },
       {
