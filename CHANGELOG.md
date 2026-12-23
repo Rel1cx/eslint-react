@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.30.10 (2026-12-23)
+
+### 🏗️ Internal
+
+- Migrated website deployment from Vercel to GitHub Pages static export, removed the legacy Vercel config, and corrected the `jsx-no-iife` redirect destination path. (#2129, #2130)
+- Bumped dependencies across the workspace, including `typescript-eslint` to `8.77.0`, `next` to `16.5.3`, `vite` to `8.4.5`, `lucide-react` to `1.95.0`, `fumadocs-core` and `fumadocs-ui` to `16.20.6`, `fumadocs-twoslash` to `4.0.8`, `tsdown` to `0.23.11`, `eslint-plugin-jsdoc` to `65.9.1`, `sort-package-json` to `4.2.1`, `ansis` to `4.6.0`, `@types/react` to `19.3.4`, the `brace-expansion` override to `5.1.6`, the `minimatch` override to `11.0.21`, `postcss` to `8.5.35`, the dprint plugins `@dprint/json` to `0.28.3`, `@dprint/markdown` to `0.31.1`, `@dprint/toml` to `0.11.3`, `@dprint/typescript` to `0.104.2`, and `dprint-plugin-malva` to `0.16.2`, and pnpm to `12.30.1`.
+
+**Full Changelog**: https://github.com/Rel1cx/eslint-react/compare/v5.30.9...v5.30.10
+
 ## v5.30.9 (2026-12-12)
 
 ### 🐞 Fixes
