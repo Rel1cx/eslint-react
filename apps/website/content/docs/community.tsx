@@ -3,6 +3,8 @@ export const projects = [
   { owner: "apache", repo: "hadoop" },
   { owner: "apache", repo: "hugegraph-toolchain" },
   { owner: "argoproj", repo: "argo-cd" },
+  { owner: "awslabs", repo: "cli-agent-orchestrator" },
+  { owner: "Azure", repo: "vscode-aks-tools" },
   { owner: "clash-verge-rev", repo: "clash-verge-rev" },
   { owner: "clientIO", repo: "joint" },
   { owner: "crowi", repo: "crowi" },
