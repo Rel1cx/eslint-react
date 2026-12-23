@@ -1,4 +1,4 @@
-// Production GitHub Pages serving mirrors this logic via Cloudflare rules; see docs/migrate-website-to-github-pages.md.
+// Production GitHub Pages serving mirrors this logic via Cloudflare rules; see docs/website-deployment.md.
 import { docsContentRoute, docsRoute } from "@/lib/shared";
 import { isMarkdownPreferred, rewritePath } from "fumadocs-core/negotiation";
 import { NextRequest, NextResponse } from "next/server";

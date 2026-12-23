@@ -5,7 +5,7 @@ import { NextConfig } from "next";
 const withMDX = createMDX();
 
 // Production redirects and Markdown negotiation on GitHub Pages are mirrored in Cloudflare rules.
-// See docs/migrate-website-to-github-pages.md when editing redirects() or proxy.ts.
+// See docs/website-deployment.md when editing redirects() or proxy.ts.
 const config = {
   reactStrictMode: true,
   output: "export",
