@@ -5,6 +5,12 @@ All notable changes to the `react-dom/no-unsafe-target-blank` rule will be docum
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `target` and `rel` are now read the way browsers read them: the `_blank` keyword and link types are ASCII case-insensitive, and link types are separated by whitespace only. `target="_BLANK"` without `rel="noreferrer"` is now reported, `rel="noopener noReferrer"` is no longer reported, and `rel="noopener,noreferrer"` (one unknown link type) is now reported.
+
 ## [5.30.0] - 2026-11-10
 
 ### Changed
