@@ -258,6 +258,192 @@ ruleTester.run(RULE_NAME, rule, {
         },
       ],
     },
+    // Only the configured properties of the returned object are stable
+    {
+      code: tsx`
+        function MyComponent() {
+          const { state, dispatch } = useStore();
+          useEffect(() => {
+            dispatch(state);
+          }, []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["dispatch"] }] }],
+      errors: [
+        {
+          message: `React Hook useEffect has a missing dependency: 'state'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [state]`,
+              output: tsx`
+                function MyComponent() {
+                  const { state, dispatch } = useStore();
+                  useEffect(() => {
+                    dispatch(state);
+                  }, [state]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    // Properties are matched by their name in the returned object, not by the name of the variable
+    {
+      code: tsx`
+        function MyComponent() {
+          const { state: dispatch } = useStore();
+          const fn = useCallback(() => dispatch(1), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["dispatch"] }] }],
+      errors: [
+        {
+          message: `React Hook useCallback has a missing dependency: 'dispatch'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [dispatch]`,
+              output: tsx`
+                function MyComponent() {
+                  const { state: dispatch } = useStore();
+                  const fn = useCallback(() => dispatch(1), [dispatch]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    // Computed keys are not resolved
+    {
+      code: tsx`
+        function MyComponent() {
+          const { [key]: run } = useStore();
+          const fn = useCallback(() => run(1), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["key"] }] }],
+      errors: [
+        {
+          message: `React Hook useCallback has a missing dependency: 'run'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [run]`,
+              output: tsx`
+                function MyComponent() {
+                  const { [key]: run } = useStore();
+                  const fn = useCallback(() => run(1), [run]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    // Properties only apply to the first level of object destructuring
+    {
+      code: tsx`
+        function MyComponent() {
+          const { actions: { run } } = useStore();
+          const fn = useCallback(() => run(1), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["actions", "run"] }] }],
+      errors: [
+        {
+          message: `React Hook useCallback has a missing dependency: 'run'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [run]`,
+              output: tsx`
+                function MyComponent() {
+                  const { actions: { run } } = useStore();
+                  const fn = useCallback(() => run(1), [run]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      code: tsx`
+        function MyComponent() {
+          const { state, ...rest } = useStore();
+          const fn = useCallback(() => rest.dispatch(1), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["dispatch", "rest"] }] }],
+      errors: [
+        {
+          message: `React Hook useCallback has a missing dependency: 'rest'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [rest]`,
+              output: tsx`
+                function MyComponent() {
+                  const { state, ...rest } = useStore();
+                  const fn = useCallback(() => rest.dispatch(1), [rest]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      code: tsx`
+        function MyComponent() {
+          const store = useStore();
+          const fn = useCallback(() => store.dispatch(1), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["dispatch"] }] }],
+      errors: [
+        {
+          message: `React Hook useCallback has a missing dependency: 'store'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [store]`,
+              output: tsx`
+                function MyComponent() {
+                  const store = useStore();
+                  const fn = useCallback(() => store.dispatch(1), [store]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    // A stable property does not survive a reassignment
+    {
+      code: tsx`
+        function MyComponent() {
+          let { dispatch } = useStore();
+          dispatch = other();
+          const fn = useCallback(() => dispatch(1), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["dispatch"] }] }],
+      errors: [
+        {
+          message: `React Hook useCallback has a missing dependency: 'dispatch'. Either include it or remove the dependency array.`,
+          suggestions: [
+            {
+              desc: `Update the dependencies array to be: [dispatch]`,
+              output: tsx`
+                function MyComponent() {
+                  let { dispatch } = useStore();
+                  dispatch = other();
+                  const fn = useCallback(() => dispatch(1), [dispatch]);
+                }
+              `,
+            },
+          ],
+        },
+      ],
+    },
     // `stableResult: true` only applies to the returned value itself, not to values destructured from it
     {
       code: tsx`
@@ -1481,6 +1667,31 @@ Learn more about data fetching with Hooks: https://react.dev/link/hooks-data-fet
         }
       `,
       options: [{ hooks: [{ name: "useTriple", stableResult: [1, 2] }] }],
+    },
+    // Properties of the returned object marked as stable
+    {
+      code: tsx`
+        function MyComponent() {
+          const { someSideEffect } = getActions();
+          const fn = useCallback(() => someSideEffect(), []);
+        }
+      `,
+      options: [{ hooks: [{ name: "getActions", stableResult: ["someSideEffect"] }] }],
+    },
+    // Stable properties can be renamed, quoted, or have a default value
+    {
+      code: tsx`
+        function MyComponent() {
+          const { a: first, "b": second, c = noop, d: fourth = noop } = useStore();
+          useEffect(() => {
+            first();
+            second();
+            c();
+            fourth();
+          }, []);
+        }
+      `,
+      options: [{ hooks: [{ name: "useStore", stableResult: ["a", "b", "c", "d"] }] }],
     },
     // Stable results of Hooks called as a member of an object, or wrapped in a type assertion
     {

@@ -5,6 +5,12 @@ All notable changes to the `@eslint-react/unstable-exhaustive-deps` rule will be
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `stableResult` in the `hooks` option now also accepts an array of property names (Biome's `string[]` form), which marks these properties of the object returned by the Hook as stable when it is destructured (ex: `const { someSideEffect } = getActions()` with `stableResult: ["someSideEffect"]`). (#1674)
+
 ## [5.30.0] - 2026-11-10
 
 ### Added

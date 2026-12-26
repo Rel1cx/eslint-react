@@ -4,8 +4,6 @@ import { AST_NODE_TYPES as AST, type TSESTree } from "@typescript-eslint/types";
 
 /**
  * An entry of the `hooks` option, based on the `hooks` option of Biome's `useExhaustiveDependencies` rule.
- *
- * Note: Biome's `string[]` form of `stableResult` (stable object properties) is not supported yet.
  */
 export interface HookOption {
   /** The name of the Hook */
@@ -14,15 +12,15 @@ export interface HookOption {
   closureIndex?: number;
   /** The position of the dependencies array, starting from zero (ex: `1` for `useEffect`) */
   dependenciesIndex?: number;
-  /** `true` if the result is stable (ex: `useRef`), or the positions of the stable values in the returned array (ex: `1` or `[1]` for `useState`) */
-  stableResult?: boolean | number | number[];
+  /** `true` if the result is stable (ex: `useRef`), the positions of the stable values in the returned array (ex: `1` or `[1]` for `useState`), or the names of the stable properties of the returned object (ex: `["setValue"]`) */
+  stableResult?: boolean | number | number[] | string[];
 }
 
 export interface HookConfigs {
   /** Hooks whose closure is checked against their dependencies array */
   readonly reactive: ReadonlyMap<string, { closureIndex: number; dependenciesIndex: number }>;
-  /** Hooks whose whole result (`true`) or some positions of their returned array are stable */
-  readonly stable: ReadonlyMap<string, true | ReadonlySet<number>>;
+  /** Hooks whose whole result (`true`), some positions of their returned array, or some properties of their returned object are stable */
+  readonly stable: ReadonlyMap<string, true | ReadonlySet<number | string>>;
 }
 
 /**
@@ -32,7 +30,7 @@ export interface HookConfigs {
  */
 export function getHookConfigs(hooks: readonly HookOption[] = []): HookConfigs {
   const reactive = new Map<string, { closureIndex: number; dependenciesIndex: number }>();
-  const stable = new Map<string, true | ReadonlySet<number>>();
+  const stable = new Map<string, true | ReadonlySet<number | string>>();
   for (const { name, closureIndex, dependenciesIndex, stableResult } of hooks) {
     if (closureIndex != null && dependenciesIndex != null && closureIndex !== dependenciesIndex) {
       reactive.set(name, { closureIndex, dependenciesIndex });
@@ -42,7 +40,7 @@ export function getHookConfigs(hooks: readonly HookOption[] = []): HookConfigs {
     } else if (typeof stableResult === "number") {
       stable.set(name, new Set([stableResult]));
     } else if (Array.isArray(stableResult)) {
-      stable.set(name, new Set(stableResult));
+      stable.set(name, new Set<number | string>(stableResult));
     }
   }
   return { reactive, stable };
@@ -66,7 +64,8 @@ export function getReactiveHookConfig(node: TSESTree.CallExpression, configs: Ho
 /**
  * Check if a variable holds a stable value returned by a configured Hook,
  * ex: `dispatch` in `const dispatch = useDispatch()` with `stableResult: true`,
- * or `setValue` in `const [value, setValue] = useCustomState()` with `stableResult: [1]`
+ * `setValue` in `const [value, setValue] = useCustomState()` with `stableResult: [1]`,
+ * or `setValue` in `const { value, setValue } = useCustomState()` with `stableResult: ["setValue"]`
  * @param variable The variable to check
  * @param configs The configured Hooks
  * @returns `true` if the variable holds a stable value
@@ -74,7 +73,7 @@ export function getReactiveHookConfig(node: TSESTree.CallExpression, configs: Ho
 export function isConfiguredStableHookValue(variable: ScopeVariable, configs: HookConfigs): boolean {
   if (configs.stable.size === 0) return false;
   let matchedNode: TSESTree.VariableDeclarator | null = null;
-  let stableResult: true | ReadonlySet<number> | null = null;
+  let stableResult: true | ReadonlySet<number | string> | null = null;
   let initializerCount = 0;
   for (const def of variable.defs) {
     if (def.type !== DefinitionType.Variable || def.node.init == null) continue;
@@ -98,12 +97,21 @@ export function isConfiguredStableHookValue(variable: ScopeVariable, configs: Ho
   if (variable.references.some((reference) => reference.isWrite() && reference.init !== true)) return false;
   const { id } = matchedNode;
   if (stableResult === true) return id.type === AST.Identifier;
-  if (id.type !== AST.ArrayPattern) return false;
-  const index = id.elements.findIndex((element) => {
-    if (element == null) return false;
+  const isBinding = (node: TSESTree.Node) => {
     // Defaults (for example, `[value, setter = noop]`) wrap the binding in an AssignmentPattern.
-    const binding = element.type === AST.AssignmentPattern ? element.left : element;
+    const binding = node.type === AST.AssignmentPattern ? node.left : node;
     return variable.identifiers.some((identifier) => identifier === binding);
-  });
+  };
+  if (id.type === AST.ObjectPattern) {
+    return id.properties.some((property) => {
+      // A rest element collects the other properties into a new object, so it is never stable.
+      if (property.type !== AST.Property || !isBinding(property.value)) return false;
+      const { computed, key } = property;
+      if (!computed && key.type === AST.Identifier) return stableResult.has(key.name);
+      return key.type === AST.Literal && typeof key.value === "string" && stableResult.has(key.value);
+    });
+  }
+  if (id.type !== AST.ArrayPattern) return false;
+  const index = id.elements.findIndex((element) => element != null && isBinding(element));
   return index !== -1 && stableResult.has(index);
 }

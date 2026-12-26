@@ -23,5 +23,5 @@ The following local adaptations have been made to this fork:
 - `getAdditionalEffectHooksFromSettings` has been replaced by `getSettingsFromContext` from `@eslint-react/shared`, reading `additionalEffectHooks` from the `react-x` settings namespace.
 - Added the `hooks` option, based on the `hooks` option of Biome's `useExhaustiveDependencies` rule:
   - `closureIndex` and `dependenciesIndex` check custom Hooks with the callback and the dependencies array at any position. Both must be set, and they must differ.
-  - `stableResult` marks the result of a Hook (`true`), or some positions of its returned array (an index or an array of indices), as stable. Only `boolean | number | number[]` are supported; Biome's `string[]` form for object properties is not supported yet.
+  - `stableResult` marks the result of a Hook (`true`), some positions of its returned array (an index or an array of indices), or some properties of its returned object (an array of property names), as stable.
 - The fork also carries local fixes to dependency analysis and autofix behavior; see [`CHANGELOG.md`](./CHANGELOG.md).
