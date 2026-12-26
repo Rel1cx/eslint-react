@@ -9,12 +9,12 @@
 //     from `@eslint-react/shared`, reading `additionalEffectHooks` from
 //     the `react-x` settings namespace.
 //   - Added the `hooks` option (based on the `hooks` option of Biome's
-//     `useExhaustiveDependencies` rule; `stableResult` currently supports
-//     `boolean | number | number[]`, not Biome's `string[]` form), see `./lib.ts`:
+//     `useExhaustiveDependencies` rule), see `./lib.ts`:
 //     - `closureIndex` and `dependenciesIndex` make the rule check custom
 //       Hooks with the closure and the dependencies array at any position.
-//     - `stableResult` marks the result of a Hook, or some positions of its
-//       returned array, as stable, so they are not required as dependencies.
+//     - `stableResult` marks the result of a Hook, some positions of its
+//       returned array, or some properties of its returned object, as stable,
+//       so they are not required as dependencies.
 //
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 //
@@ -129,6 +129,13 @@ const rule = {
                       items: {
                         type: "integer",
                         minimum: 0,
+                      },
+                      minItems: 1,
+                    },
+                    {
+                      type: "array",
+                      items: {
+                        type: "string",
                       },
                       minItems: 1,
                     },
