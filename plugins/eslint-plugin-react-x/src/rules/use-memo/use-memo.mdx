@@ -15,6 +15,10 @@ react-x/use-memo
 @eslint-react/use-memo
 ```
 
+**Features**
+
+`⚙️`
+
 **Presets**
 
 `x`
@@ -240,6 +244,20 @@ function Component({ theme }) {
   }, [theme]);
 
   return <div>Current theme: {theme}</div>;
+}
+```
+
+## Options
+
+### `validateNoVoidUseMemo`
+
+By default, `useMemo` callbacks must return a value and callers must use the result. Set `validateNoVoidUseMemo` to `false` to disable both checks. The rule still checks for parameters, async or generator callbacks, and assignments to outer variables.
+
+```json
+{
+  "rules": {
+    "react-x/use-memo": ["error", { "validateNoVoidUseMemo": false }]
+  }
 }
 ```
 
