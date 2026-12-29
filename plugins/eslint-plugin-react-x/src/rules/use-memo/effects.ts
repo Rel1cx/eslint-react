@@ -17,13 +17,14 @@ export type UseMemoViolation =
  * variable reassignments, and callbacks that never return a value.
  * @param context The rule context
  * @param facts The collected facts
+ * @param validateNoVoidUseMemo Whether to check for missing returns and unused results
  * @returns The violations to report, in report order
  */
-export function inferViolations(context: RuleContext, facts: UseMemoFacts): UseMemoViolation[] {
+export function inferViolations(context: RuleContext, facts: UseMemoFacts, validateNoVoidUseMemo: boolean): UseMemoViolation[] {
   const violations: UseMemoViolation[] = [];
   for (const fact of facts.calls) {
     // Result must be used (not discarded)
-    if (!fact.isResultUsed) {
+    if (validateNoVoidUseMemo && !fact.isResultUsed) {
       violations.push({
         kind: "result-must-be-used",
         node: fact.node,
@@ -62,6 +63,7 @@ export function inferViolations(context: RuleContext, facts: UseMemoFacts): UseM
     }
 
     // Must Return a Value — useMemo is for computing values, not side effects
+    if (!validateNoVoidUseMemo) continue;
     // Arrow functions with concise body always return a value
     if (callback.type === AST.ArrowFunctionExpression && callback.body.type !== AST.BlockStatement) {
       continue;

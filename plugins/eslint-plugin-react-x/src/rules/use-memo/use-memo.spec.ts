@@ -3,6 +3,16 @@ import tsx from "dedent";
 import { ruleTester } from "@local/testkit";
 import rule, { RULE_NAME } from "./use-memo";
 
+const voidUseMemo = tsx`
+  import { useMemo } from "react";
+
+  function Component() {
+    useMemo(() => { doSideEffect(); }, []);
+    const value = useMemo(() => { return; }, []);
+    return value;
+  }
+`;
+
 ruleTester.run(RULE_NAME, rule, {
   invalid: [
     // No return statement at all in block body
@@ -694,8 +704,36 @@ ruleTester.run(RULE_NAME, rule, {
       `,
       errors: [{ messageId: "result-must-be-used" }],
     },
+    {
+      code: tsx`
+        import { useMemo } from "react";
+
+        function Component() {
+          let outer;
+          useMemo(async (param) => {
+            outer = param;
+          }, []);
+          return <div />;
+        }
+      `,
+      errors: [
+        { messageId: "no-async-or-generator-functions" },
+        { messageId: "no-parameters" },
+        { messageId: "no-reassigning-outer-variables" },
+      ],
+      options: [{ validateNoVoidUseMemo: false }],
+    },
+    {
+      code: voidUseMemo,
+      errors: [{ messageId: "result-must-be-used" }, { messageId: "must-return-a-value" }],
+      options: [{ validateNoVoidUseMemo: true }],
+    },
   ],
   valid: [
+    {
+      code: voidUseMemo,
+      options: [{ validateNoVoidUseMemo: false }],
+    },
     // Arrow function with concise body (always returns)
     tsx`
       import { useMemo } from "react";
