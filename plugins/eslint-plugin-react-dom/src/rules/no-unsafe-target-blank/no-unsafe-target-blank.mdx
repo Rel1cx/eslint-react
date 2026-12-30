@@ -63,6 +63,7 @@ function MyComponent() {
 ```ts
 type Options = {
   allowReferrer?: boolean; // default: false
+  enforceDynamicLinks?: boolean; // default: false
 };
 ```
 
@@ -71,6 +72,34 @@ type Options = {
 When set to `true`, `rel="noopener"` alone is accepted and the suggested fix adds `rel="noopener"` instead of `rel="noreferrer"`. This preserves the `Referer` header while still requiring an explicit token that prevents tabnabbing.
 
 Default: `false`
+
+#### `enforceDynamicLinks`
+
+When set to `true`, links whose `href` cannot be statically resolved (ex: variables, props, function calls, conditionals) are also reported, since they may point to an external site. Expressions that can be statically resolved (ex: `href={"/about"}`) are still checked by their value.
+
+Default: `false`
+
+```tsx
+function MyComponent({ url }: { url: string }) {
+  return (
+    // 🔴 Problem with { enforceDynamicLinks: true }: url may be an external link
+    <a href={url} target="_blank">
+      Example
+    </a>
+  );
+}
+```
+
+```tsx
+function MyComponent({ url }: { url: string }) {
+  return (
+    // 🟢 Recommended: Always add rel="noreferrer" when using target="_blank"
+    <a href={url} target="_blank" rel="noreferrer">
+      Example
+    </a>
+  );
+}
+```
 
 ## Resources
 
