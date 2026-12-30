@@ -1,7 +1,7 @@
 import { createJSXElementResolver } from "@/utils/create-jsx-element-resolver";
 import { createRule } from "@/utils/create-rule";
 import { type ReportFixFunction, type RuleContext, type RuleFeature, type RuleListener } from "@eslint-react/eslint";
-import { getAttributeStaticValue, getAttributeStaticValueByName, getAttributeValueByName } from "@eslint-react/jsx";
+import { getAttributeStaticValue, getAttributeStaticValueByName, getAttributeValueByName, hasAttribute } from "@eslint-react/jsx";
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import type { ReportDescriptor } from "@typescript-eslint/utils/ts-eslint";
 import { isExternalLinkLike, isSafeRel } from "./lib";
@@ -20,6 +20,7 @@ export type MessageID =
 type Options = readonly [
   {
     allowReferrer?: boolean;
+    enforceDynamicLinks?: boolean;
   }?,
 ];
 
@@ -31,6 +32,10 @@ const schema: [JSONSchema4] = [
       allowReferrer: {
         type: "boolean",
         description: "Allow 'rel=\"noopener\"' without 'noreferrer' so referrer information is preserved.",
+      },
+      enforceDynamicLinks: {
+        type: "boolean",
+        description: "Also check links whose 'href' cannot be statically resolved.",
       },
     },
   },
@@ -58,6 +63,7 @@ export default createRule<Options, MessageID>({
 export function create(context: RuleContext<MessageID, Options>): RuleListener {
   const options = context.options[0] ?? {};
   const allowReferrer = options.allowReferrer ?? false;
+  const enforceDynamicLinks = options.enforceDynamicLinks ?? false;
 
   const resolver = createJSXElementResolver(context);
   const requiredRelValue = allowReferrer ? "noopener" : "noreferrer";
@@ -74,7 +80,9 @@ export function create(context: RuleContext<MessageID, Options>): RuleListener {
       }
 
       const hrefValue = getAttributeStaticValueByName(context, node, "href");
-      if (!isExternalLinkLike(hrefValue)) {
+      const isDynamicLink = hrefValue == null && hasAttribute(node, "href");
+      const shouldCheckLink = (enforceDynamicLinks && isDynamicLink) || isExternalLinkLike(hrefValue);
+      if (!shouldCheckLink) {
         return;
       }
 

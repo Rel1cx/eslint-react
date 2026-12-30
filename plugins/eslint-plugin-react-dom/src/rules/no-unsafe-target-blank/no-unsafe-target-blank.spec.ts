@@ -307,6 +307,168 @@ ruleTester.run(RULE_NAME, rule, {
       ],
       options: [{ allowReferrer: true }],
     },
+    // enforceDynamicLinks: identifier href
+    {
+      code: '<a href={dynamicLink} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={dynamicLink} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: member expression href
+    {
+      code: '<a href={props.href} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={props.href} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: call expression href
+    {
+      code: '<a href={getLink()} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={getLink()} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: an undefined href is indistinguishable from an unresolvable one
+    {
+      code: '<a href={undefined} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={undefined} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: interpolated template literal href
+    {
+      code: '<a href={`/users/${id}`} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={`/users/${id}`} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: conditional href
+    {
+      code: '<a href={isExternal ? "https://react.dev" : "/local"} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={isExternal ? "https://react.dev" : "/local"} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: unsafe rel is replaced
+    {
+      code: '<a href={dynamicLink} target="_blank" rel="noopener"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href={dynamicLink} target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: combined with allowReferrer
+    {
+      code: '<a href={dynamicLink} target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noopener"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noopener"' },
+              output: '<a href={dynamicLink} target="_blank" rel="noopener"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ allowReferrer: true, enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: false still reports static external links
+    {
+      code: '<a href="https://react.dev" target="_blank"></a>',
+      errors: [
+        {
+          messageId: "default",
+          data: { rel: 'rel="noreferrer"' },
+          suggestions: [
+            {
+              messageId: "suggest",
+              data: { rel: 'rel="noreferrer"' },
+              output: '<a href="https://react.dev" target="_blank" rel="noreferrer"></a>',
+            },
+          ],
+        },
+      ],
+      options: [{ enforceDynamicLinks: false }],
+    },
   ],
   valid: [
     '<a href="https://react.dev" target="_blank" rel="noopener noreferrer"></a>',
@@ -328,6 +490,53 @@ ruleTester.run(RULE_NAME, rule, {
     {
       code: '<a href="https://react.dev" target="_blank" rel="noreferrer"></a>',
       options: [{ allowReferrer: true }],
+    },
+    // enforceDynamicLinks: dynamic links are ignored by default
+    '<a href={dynamicLink} target="_blank"></a>',
+    // enforceDynamicLinks: dynamic links are ignored when disabled
+    {
+      code: '<a href={dynamicLink} target="_blank"></a>',
+      options: [{ enforceDynamicLinks: false }],
+    },
+    // enforceDynamicLinks: dynamic link with a safe rel
+    {
+      code: '<a href={dynamicLink} target="_blank" rel="noreferrer"></a>',
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: rel="noopener" is safe with allowReferrer
+    {
+      code: '<a href={dynamicLink} target="_blank" rel="noopener"></a>',
+      options: [{ allowReferrer: true, enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: dynamic link without target="_blank"
+    {
+      code: "<a href={dynamicLink}></a>",
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: static internal links are not dynamic
+    {
+      code: '<a href="/local" target="_blank"></a>',
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: statically resolvable expressions are not dynamic
+    {
+      code: '<a href={"/local"} target="_blank"></a>',
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: missing href
+    {
+      code: '<a target="_blank"></a>',
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: spread props are not resolved
+    {
+      code: '<a {...props} target="_blank"></a>',
+      options: [{ enforceDynamicLinks: true }],
+    },
+    // enforceDynamicLinks: non-link elements are ignored
+    {
+      code: '<Box href={dynamicLink} target="_blank"></Box>',
+      options: [{ enforceDynamicLinks: true }],
     },
     // Internal link with target="_blank" (no external href)
     '<a href="/local" target="_blank"></a>',
